@@ -15,6 +15,21 @@ Editor de imagens em camadas que roda no navegador, publicado como Worker no Clo
 - **Arquivos:** abre imagens, inclusive arrastando e colando. Salva o projeto em `.lunar`, mantendo camadas, máscaras e texto, e exporta PNG, JPEG ou WebP.
 - **Assistente de IA:** Claude ou ChatGPT. A pergunta segue com uma cópia reduzida da imagem. Quando a IA sugere ajustes, um botão aplica tudo na camada ou numa camada nova, e Ctrl+Z desfaz.
 
+## Movimento (vídeo e animação)
+
+Use o botão **Imagem | Movimento** no topo para trocar de área, ou Alt+1 e Alt+2.
+
+- **Composição:** tamanho, quadros por segundo, duração e cor de fundo.
+- **Mídia:** importe fotos, vídeos e músicas. Também dá para arrastar arquivos para a área.
+- **Linha do tempo:** arraste as barras para mover, puxe as pontas para cortar e divida no cursor. Também dá para duplicar, mudar a ordem, ocultar e silenciar.
+- **Quadros-chave:** posição, escala, rotação, opacidade e desfoque, com interpolação linear, suave (F9) ou parada. J e K pulam entre quadros-chave.
+- **Visor:** arraste para mover. Os cantos mudam a escala e, puxando por fora deles, a camada gira.
+- **Animações prontas:** surgir, sumir, zoom lento, entrar pela esquerda e saltar.
+- **Camadas de texto e sólido**, com modo de mesclagem por camada.
+- **Exportar:** vídeo em MP4 ou WebM, com o som das camadas, gravado em tempo real. Também há exportação do quadro em PNG e projeto `.lunarmov`.
+
+**Ligação com a aba Imagem:** *Enviar para Movimento* manda cada camada separada ou a imagem mesclada. Se você editar na aba Imagem e enviar de novo, as camadas já enviadas são atualizadas no lugar, sem perder as animações. No sentido contrário, *Quadro › Imagem* leva o quadro atual para a aba Imagem como nova camada.
+
 Os atalhos seguem as convenções comuns dos editores de imagem. A lista completa está em **Editar › Atalhos de teclado**.
 
 ## Estrutura

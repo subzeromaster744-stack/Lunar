@@ -3,6 +3,7 @@ import * as D from './doc.js';
 import * as M from './core/mask.js';
 import * as P from './core/pixels.js';
 import * as A from './app.js';
+import * as MOV from './motion.js';
 
 const { doc, mk, ctx } = D;
 const { S } = A;
@@ -524,8 +525,9 @@ function stylesDialog() {
 
 // ---------- files ----------
 
+export function welcome(show) { $('#welcome').hidden = !show; }
 export function newDocument(w, h, bg, name = 'Sem título') {
-  A.cancelInteractions(); A.commitText();
+  A.cancelInteractions(); A.commitText(); welcome(false);
   doc.w = w; doc.h = h; doc.name = name; doc.editMask = false;
   const L = new D.Layer(w, h, 'Fundo');
   if (bg) { L.x.fillStyle = bg; L.x.fillRect(0, 0, w, h); }
@@ -562,11 +564,12 @@ export async function openFile(file, asLayer) {
   if (!file) return;
   try {
     if (/\.lunar$/i.test(file.name) || file.type === 'application/json') return loadProject(await file.text(), file.name);
-    if (!file.type.startsWith('image/')) { A.toast('Esse arquivo não é uma imagem'); return; }
+    if (/^(video|audio)\//.test(file.type)) { welcome(false); MOV.setWorkspace('mo'); await MOV.importFiles([file], true); return; }
+    if (!file.type.startsWith('image/')) { A.toast('Formato não suportado: use imagem, vídeo, áudio ou projeto .lunar'); return; }
     const img = await loadImage(file), name = file.name.replace(/\.[^.]+$/, '');
     // shortcut: images over 8192 px are scaled down so the browser keeps up; raise MAX_SIDE for big machines
     const k = Math.min(1, MAX_SIDE / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k);
-    if (asLayer && doc.layers.length) { addImageLayer(img, name); return; }
+    if (asLayer && doc.layers.length && $('#welcome').hidden) { addImageLayer(img, name); return; }
     if (doc.dirty && !(await confirmBox('Abrir imagem', 'As alterações não salvas no documento atual serão perdidas.'))) return;
     newDocument(w, h, null, name);
     doc.layers[0].name = name;
@@ -641,7 +644,7 @@ function exportDialog() {
       const f = D.flattened(), w = Math.max(1, Math.round((doc.w * v.scale) / 100)), h = Math.max(1, Math.round((doc.h * v.scale) / 100)), c = mk(w, h), x = c.getContext('2d');
       if (v.fmt === 'jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); }
       x.imageSmoothingQuality = 'high'; x.drawImage(f, 0, 0, w, h);
-      c.toBlob(b => b ? download(b, (v.name.trim() || 'imagem').replace(/[^\w\- ]+/g, '') + '.' + (v.fmt === 'jpeg' ? 'jpg' : v.fmt)) : A.toast('Falha ao exportar'), 'image/' + v.fmt, v.q / 100);
+      c.toBlob(b => b ? download(b, (v.name.trim() || 'imagem').replace(/[^\p{L}\p{N}\-_ ]+/gu, '') + '.' + (v.fmt === 'jpeg' ? 'jpg' : v.fmt)) : A.toast('Falha ao exportar'), 'image/' + v.fmt, v.q / 100);
     },
   });
 }
@@ -840,7 +843,7 @@ function pasteCanvas(c, x, y, name) {
   D.commit('Colar', [L]); A.refresh();
 }
 window.addEventListener('paste', async e => {
-  if (e.target.closest?.('input,textarea')) return;
+  if (e.target.closest?.('input,textarea') || document.body.classList.contains('mo')) return;
   const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
   if (item) {
     e.preventDefault();
@@ -908,6 +911,8 @@ export const CMD = {
   grid: () => { S.grid = !S.grid; A.drawOverlay(); A.toast(S.grid ? 'Grade de pixels ligada (zoom acima de 1200%)' : 'Grade de pixels desligada'); },
   swap: () => { [S.fg, S.bg] = [S.bg, S.fg]; panels(); }, resetColors: () => { S.fg = [0, 0, 0]; S.bg = [255, 255, 255]; panels(); },
   shortcuts: shortcutsDialog,
+  sendToMotion: () => MOV.sendDialog({ dialog }),
+  openVideo: () => { MOV.setWorkspace('mo'); document.querySelector('#mo-file').click(); },
   ai: () => { const d = $('#p-ai')?.closest('details'); if (d) { d.open = true; d.scrollIntoView({ block: 'nearest' }); $('#ai-q')?.focus(); } },
   admin: () => { location.href = '/admin'; },
   logout: async () => { if (doc.dirty && !(await confirmBox('Sair', 'As alterações não salvas serão perdidas.'))) return; doc.dirty = false; await fetch('/api/logout', { method: 'POST' }).catch(() => {}); location.replace('/login'); },
@@ -918,7 +923,7 @@ function openPicker(asLayer) { const f = $('#file'); f.dataset.layer = asLayer ?
 // ---------- menus ----------
 
 const MENUS = [
-  ['Arquivo', [['new', 'Novo…', 'Alt+N'], ['open', 'Abrir…', 'Ctrl+O'], ['openLayer', 'Inserir imagem como camada…'], '-', ['save', 'Salvar projeto (.lunar)', 'Ctrl+S'], ['export', 'Exportar imagem…', 'Ctrl+Shift+S'], '-', ['admin', 'Administração', '', 'admin'], ['logout', 'Sair da conta']]],
+  ['Arquivo', [['new', 'Novo…', 'Alt+N'], ['open', 'Abrir…', 'Ctrl+O'], ['openLayer', 'Inserir imagem como camada…'], '-', ['save', 'Salvar projeto (.lunar)', 'Ctrl+S'], ['export', 'Exportar imagem…', 'Ctrl+Shift+S'], '-', ['sendToMotion', 'Enviar para Movimento…', 'Ctrl+Shift+M'], ['openVideo', 'Abrir vídeo no Movimento…'], '-', ['admin', 'Administração', '', 'admin'], ['logout', 'Sair da conta']]],
   ['Editar', [['undo', 'Desfazer', 'Ctrl+Z'], ['redo', 'Refazer', 'Ctrl+Shift+Z'], '-', ['cut', 'Recortar', 'Ctrl+X'], ['copy', 'Copiar', 'Ctrl+C'], ['copyMerged', 'Copiar mesclado', 'Ctrl+Shift+C'], ['paste', 'Colar', 'Ctrl+V'], '-', ['fill', 'Preencher…', 'Shift+F5'], ['strokeSel', 'Contornar seleção…'], ['clear', 'Apagar', 'Delete'], '-', ['transform', 'Transformação livre', 'Ctrl+T'], '-', ['shortcuts', 'Atalhos de teclado']]],
   ['Imagem', [['>', 'Ajustes', [['adj_brightness', 'Brilho e contraste…'], ['adj_levels', 'Níveis…', 'Ctrl+L'], ['adj_curves', 'Curvas…', 'Ctrl+M'], ['adj_exposure', 'Exposição…'], '-', ['adj_vibrance', 'Vibração…'], ['adj_hueSat', 'Matiz e saturação…', 'Ctrl+U'], ['adj_balance', 'Equilíbrio de cores…', 'Ctrl+B'], ['adj_bw', 'Preto e branco', 'Ctrl+Shift+U'], ['adj_sepia', 'Sépia…'], '-', ['adj_invert', 'Inverter', 'Ctrl+I'], ['adj_posterize', 'Posterizar…'], ['adj_threshold', 'Limiar…']]],
     '-', ['imageSize', 'Tamanho da imagem…', 'Ctrl+Alt+I'], ['canvasSize', 'Tamanho da tela…', 'Ctrl+Alt+C'], '-', ['rotCW', 'Girar 90° horário'], ['rotCCW', 'Girar 90° anti-horário'], ['rot180', 'Girar 180°'], ['flipCH', 'Espelhar tela na horizontal'], ['flipCV', 'Espelhar tela na vertical'], '-', ['cropSel', 'Cortar na seleção'], ['trim', 'Aparar transparência']]],
@@ -960,12 +965,13 @@ const KEYS = {
   'ctrl+a': 'selAll', 'ctrl+d': 'deselect', 'ctrl+shift+d': 'reselect', 'ctrl+shift+i': 'inverse', 'shift+f6': 'feather', 'shift+f5': 'fill',
   'ctrl+l': 'adj_levels', 'ctrl+m': 'adj_curves', 'ctrl+u': 'adj_hueSat', 'ctrl+b': 'adj_balance', 'ctrl+i': 'adj_invert', 'ctrl+shift+u': 'adj_bw',
   'ctrl+alt+i': 'imageSize', 'ctrl+alt+c': 'canvasSize',
-  'ctrl+0': 'fit', 'ctrl+1': 'actual', 'ctrl+=': 'zoomIn', 'ctrl++': 'zoomIn', 'ctrl+-': 'zoomOut', 'ctrl+shift+a': 'ai',
+  'ctrl+0': 'fit', 'ctrl+1': 'actual', 'ctrl+=': 'zoomIn', 'ctrl++': 'zoomIn', 'ctrl+-': 'zoomOut', 'ctrl+shift+a': 'ai', 'ctrl+shift+m': 'sendToMotion',
   'delete': 'clear', 'backspace': 'clear', 'alt+delete': 'fillFg', 'alt+backspace': 'fillFg', 'ctrl+delete': 'fillBg', 'ctrl+backspace': 'fillBg',
   d: 'resetColors', x: 'swap',
 };
 function bindKeys() {
   addEventListener('keydown', e => {
+    if (document.body.classList.contains('mo')) return;
     if (e.key === 'Alt') { A.setAlt(true); e.preventDefault(); }
     const t = e.target;
     if (dlg.open || (t.closest && t.closest('input:not([type=range]):not([type=checkbox]),textarea,select'))) return;
@@ -1011,7 +1017,21 @@ export function initUI(user) {
   const vp = A.vp;
   vp.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); vp.classList.add('over'); } });
   vp.addEventListener('dragleave', () => vp.classList.remove('over'));
-  vp.addEventListener('drop', e => { e.preventDefault(); vp.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) openFile(f, doc.layers.length > 0 && !/\.lunar$/i.test(f.name)); });
+  vp.addEventListener('drop', e => {
+    e.preventDefault(); vp.classList.remove('over');
+    const files = [...e.dataTransfer.files], av = files.filter(f => /^(video|audio)\//.test(f.type));
+    if (av.length) { welcome(false); MOV.setWorkspace('mo'); MOV.importFiles(av, true); }
+    const imgs = files.filter(f => !av.includes(f));
+    const fresh = !$('#welcome').hidden;
+    imgs.forEach((f, i) => openFile(f, (!fresh || i > 0) && doc.layers.length > 0 && !/\.lunar$/i.test(f.name)));
+  });
+  $('#welcome').addEventListener('click', e => {
+    const a = e.target.closest('[data-wc]')?.dataset.wc;
+    if (a === 'open') openPicker(false);
+    if (a === 'new') newDialog();
+    if (a === 'video') { welcome(false); cmd('openVideo'); }
+    if (a === 'close') welcome(false);
+  });
   addEventListener('beforeunload', e => { if (doc.dirty) { e.preventDefault(); e.returnValue = ''; } });
   Object.assign(A.hooks, { panels, options, status, histogram: scheduleHisto });
   D.history.onChange = () => {};

@@ -3,19 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lunar — editor de imagens</title>
-<meta name="description" content="Lunar é um editor de imagens em camadas que roda no navegador: seleções, máscaras, pincéis, transformação livre, ajustes e filtros.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M20 4a12 12 0 1 0 8 19A10 10 0 0 1 20 4z' fill='%2347d6b6'/%3E%3C/svg%3E">
+<title>Lunar — imagem e movimento</title>
+<meta name="description" content="Lunar é um editor de imagens em camadas e de vídeo com linha do tempo que roda no navegador.">
+<link rel="icon" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=Roboto+Mono:wght@400;700&family=Caveat:wght@400;700&family=Montserrat:ital,wght@0,400;0,800;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=Roboto+Mono:wght@400;700&family=Caveat:wght@400;700&family=Montserrat:ital,wght@0,400;0,800;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/lunar.css">
+<link rel="stylesheet" href="css/motion.css">
 </head>
 <body>
 <header id="bar">
   <div id="logo" aria-label="Lunar"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4a12 12 0 1 0 8 19A10 10 0 0 1 20 4z"/></svg>Lunar</div>
+  <div id="ws-switch" role="tablist" aria-label="Área de trabalho">
+    <button data-ws="img" aria-pressed="true" title="Imagem (Alt+1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M15 9.5a1.5 1.5 0 1 1 0-.01"/></svg>Imagem</button>
+    <button data-ws="mo" aria-pressed="false" title="Movimento (Alt+2)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/></svg>Movimento</button>
+  </div>
   <nav id="menus" aria-label="Menu principal"></nav>
   <div id="docname"></div>
 </header>
+
 <div id="opts" role="toolbar" aria-label="Opções da ferramenta"></div>
 <main id="main">
   <nav id="tools" aria-label="Ferramentas"></nav>
@@ -23,10 +29,24 @@
     <div id="board"><canvas id="view"></canvas></div>
     <canvas id="ov"></canvas>
     <textarea id="txt" spellcheck="false" aria-label="Editar texto"></textarea>
-    <div id="drop">Solte a imagem aqui</div>
+    <div id="drop">Solte imagens ou vídeos aqui</div>
+    <div id="welcome" hidden>
+      <div class="wc">
+        <svg class="moon" viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4a12 12 0 1 0 8 19A10 10 0 0 1 20 4z"/></svg>
+        <h1>O que vamos criar?</h1>
+        <p>Arraste uma foto ou um vídeo para cá, ou escolha um começo.</p>
+        <div class="wgrid">
+          <button data-wc="open"><b>Abrir imagem</b><span>JPG, PNG, WebP ou projeto .lunar</span></button>
+          <button data-wc="new"><b>Tela em branco</b><span>Escolha o tamanho</span></button>
+          <button data-wc="video"><b>Editar vídeo</b><span>Abre na aba Movimento</span></button>
+          <button data-wc="close"><b>Começar a desenhar</b><span>1600 × 1000 em branco</span></button>
+        </div>
+      </div>
+    </div>
     <div id="status"><span id="st-zoom">100%</span><span id="st-size"></span><span id="st-pos"></span><span id="st-rgb"></span><span id="st-hint"></span></div>
   </section>
   <aside id="side">
+    <div class="sendbar"><button class="btn pri" data-c="sendToMotion">Enviar para Movimento ›</button></div>
     <details class="pn" open><summary>Assistente de IA</summary><div id="p-ai"></div></details>
     <details class="pn" open><summary>Cor</summary><div id="p-color"></div></details>
     <details class="pn"><summary>Histograma</summary><div id="p-histo"></div></details>
@@ -34,9 +54,57 @@
     <details class="pn" open><summary>Histórico</summary><div id="p-history"></div></details>
   </aside>
 </main>
+
+<section id="mo" aria-label="Movimento">
+  <div id="mo-bar" role="toolbar" aria-label="Controles de movimento">
+    <div class="grp">
+      <button class="ib" data-mo="open" title="Importar mídia ou abrir projeto">Importar</button>
+      <button class="ib" data-mo="fromImage" title="Trazer camadas da aba Imagem">Da aba Imagem</button>
+      <button class="ib" data-mo="text" title="Nova camada de texto">Texto</button>
+      <button class="ib" data-mo="solid" title="Nova camada de cor sólida">Sólido</button>
+    </div>
+    <div class="grp transport">
+      <button class="ib" data-mo="start" aria-label="Início (Home)" title="Início (Home)">⏮</button>
+      <button class="ib" data-mo="prev" aria-label="Quadro anterior (←)" title="Quadro anterior (←)">◂</button>
+      <button class="ib play" id="mo-play" data-mo="play" aria-label="Reproduzir (espaço)" title="Reproduzir (espaço)">▶</button>
+      <button class="ib" data-mo="next" aria-label="Próximo quadro (→)" title="Próximo quadro (→)">▸</button>
+      <button class="ib" data-mo="end" aria-label="Fim (End)" title="Fim (End)">⏭</button>
+      <input id="mo-time" aria-label="Tempo atual" value="00:00:00">
+      <label class="lp"><input type="checkbox" id="mo-loop" checked> Repetir</label>
+    </div>
+    <div class="grp">
+      <button class="ib" id="mo-undo" data-mo="undo" aria-label="Desfazer (Ctrl+Z)" title="Desfazer (Ctrl+Z)">↶</button>
+      <button class="ib" id="mo-redo" data-mo="redo" aria-label="Refazer (Ctrl+Shift+Z)" title="Refazer (Ctrl+Shift+Z)">↷</button>
+      <button class="ib" data-mo="comp" title="Tamanho, duração e quadros por segundo">Composição</button>
+      <button class="ib" data-mo="save" title="Salvar projeto de movimento (Ctrl+S)">Salvar</button>
+      <button class="ib" data-mo="toImage" title="Levar o quadro atual para a aba Imagem">Quadro › Imagem</button>
+      <button class="ib" data-mo="frame" title="Baixar o quadro atual em PNG">Exportar quadro</button>
+      <button class="ib pri" data-mo="video" title="Exportar vídeo (Ctrl+M)">Exportar vídeo</button>
+    </div>
+  </div>
+  <div id="mo-main">
+    <aside id="mo-proj">
+      <h3>Mídia</h3>
+      <div id="mo-media"></div>
+      <button class="drop-hint" data-mo="import">Arraste fotos, vídeos e músicas para cá ou clique para importar</button>
+    </aside>
+    <div id="mo-stage">
+      <div id="mo-frame"><canvas id="mo-view"></canvas><canvas id="mo-ov"></canvas></div>
+      <div id="mo-info"><span id="mo-comp"></span><span id="mo-zoom"></span></div>
+      <div id="mo-rec" hidden><span>Gravando…</span><div class="pb"><i></i></div><button class="ib">Cancelar</button></div>
+    </div>
+    <aside id="mo-props"></aside>
+  </div>
+  <div id="mo-tl">
+    <div id="mo-tl-head"><div class="lh"><b>Linha do tempo</b><button class="ib sm" data-mo="fitTl" title="Ajustar a linha do tempo">Ajustar</button></div><div class="rw"><canvas id="mo-ruler"></canvas></div></div>
+    <div id="mo-tl-body"><div id="mo-tl-l"></div><div class="rw"><canvas id="mo-tl-c"></canvas></div></div>
+  </div>
+</section>
+
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<input type="file" id="file" accept="image/*,.lunar,application/json" hidden>
+<input type="file" id="file" accept="image/*,video/*,audio/*,.lunar,application/json" hidden>
+<input type="file" id="mo-file" accept="image/*,video/*,audio/*,.lunarmov" multiple hidden>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -87,8 +87,9 @@ function add(role, text, ops) {
     row.append(desc, b1, b2);
     el.append(row);
   }
-  $('#ai-log').append(el);
-  el.scrollIntoView({ block: 'nearest' });
+  const log = $('#ai-log');
+  log.append(el);
+  log.scrollTop = log.scrollHeight;
 }
 
 async function send(q) {

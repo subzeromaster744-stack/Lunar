@@ -1,5 +1,6 @@
 import * as A from './app.js';
-import { initUI, newDocument } from './ui.js';
+import { initUI, newDocument, welcome, dialog } from './ui.js';
+import { initMotion } from './motion.js';
 import { initAI } from './ai.js';
 
 let me = { username: '', role: 'user', ai: {} };
@@ -11,6 +12,7 @@ try {
 
 initUI(me);
 initAI(me);
+initMotion({ dialog }, me);
 newDocument(1600, 1000, '#ffffff');
 A.setTool('brush');
-A.toast('Arraste uma imagem para cá ou use Arquivo › Abrir');
+welcome(true);

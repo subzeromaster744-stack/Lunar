@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import * as P from '../public/js/core/pixels.js';
 import * as M from '../public/js/core/mask.js';
+import * as K from '../public/js/core/anim.js';
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log('ok -', name); };
@@ -81,5 +82,23 @@ t('pixelate averages blocks', () => {
 t('histogram counts opaque pixels only', () => {
   const d = new Uint8ClampedArray([10, 0, 0, 255, 10, 0, 0, 0]);
   assert.equal(P.histogram(d).r[10], 1);
+});
+t('keyframes interpolate, ease and hold', () => {
+  const ks = [{ t: 0, v: 0, ease: 'linear' }, { t: 1, v: 10, ease: 'linear' }, { t: 2, v: [0, 0], ease: 'hold' }];
+  assert.equal(K.valueAt(ks.slice(0, 2), 0.5), 5);
+  assert.equal(K.valueAt(ks.slice(0, 2), -1), 0);
+  assert.equal(K.valueAt(ks.slice(0, 2), 9), 10);
+  assert.equal(K.valueAt([], 1, 7), 7);
+  const e = [{ t: 0, v: 0, ease: 'ease' }, { t: 1, v: 10, ease: 'ease' }];
+  assert.ok(K.valueAt(e, 0.25) < 2.5 && Math.abs(K.valueAt(e, 0.5) - 5) < 1e-9);
+  assert.equal(K.valueAt([{ t: 0, v: 3, ease: 'hold' }, { t: 1, v: 9 }], 0.9), 3);
+  assert.deepEqual(K.valueAt([{ t: 0, v: [0, 10] }, { t: 2, v: [4, 20] }], 1), [2, 15]);
+});
+t('timecode round trip', () => {
+  assert.equal(K.timecode(61.5, 30), '01:01:15');
+  assert.equal(K.parseTime('01:01:15', 30), 61.5);
+  assert.equal(K.parseTime('45f', 30), 1.5);
+  assert.equal(K.parseTime('2.5', 30), 2.5);
+  assert.equal(K.parseTime('x', 30), null);
 });
 console.log(`\n${n} testes passaram`);
