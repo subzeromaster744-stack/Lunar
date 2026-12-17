@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administração — Lunar</title>
+<link rel="icon" href="/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Inter+Tight:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/auth.css">
+<style>
+body{display:block;padding:0;place-items:initial}
+header,main{width:100%}
+header{display:flex;align-items:center;gap:16px;padding:14px 20px;background:var(--pan);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header .brand{margin:0;font-size:22px}
+header nav{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+a.btn,button.sm{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:40px;padding:8px 14px;border-radius:8px;font:600 15px Inter,sans-serif;text-decoration:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);color:#06231c;border-color:var(--acc)}
+button.bad{color:var(--bad)}
+main{max-width:1100px;margin:0 auto;padding:24px 16px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+h1{font:600 32px/1.05 "Inter Tight",Inter,sans-serif;margin:8px 0 0}
+section{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:20px}
+h2{font:600 20px "Inter Tight",Inter,sans-serif;margin:0 0 4px}
+section>p{color:var(--mute);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:end}
+.grid label{margin:0}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mute);font-weight:600;font-size:14px}
+td .row{display:flex;gap:6px;flex-wrap:wrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;background:var(--bg);border:1px solid var(--line)}
+.tag.on{border-color:var(--acc)}
+.ok{color:var(--acc);font-size:14px;min-height:22px;margin:10px 0 0}
+.ai{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.ai fieldset{border:1px solid var(--line);border-radius:10px;padding:14px;margin:0}
+.ai legend{font-weight:600;padding:0 6px}
+@media(max-width:700px){thead{display:none}tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}td{border:0;padding:3px 0}td::before{content:attr(data-l) ': ';color:var(--mute);font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4a12 12 0 1 0 8 19A10 10 0 0 1 20 4z"/></svg>Lunar</div>
+  <span id="who" style="color:var(--mute)"></span>
+  <nav><a class="btn" href="/">Abrir o editor</a><button class="sm" id="logout">Sair</button></nav>
+</header>
+<main>
+  <h1>Administração</h1>
+
+  <section>
+    <h2>Usuários</h2>
+    <p>Quem pode entrar no Lunar. Administradores também veem esta página.</p>
+    <form class="grid" id="newu" novalidate>
+      <label>Usuário<input id="nu" autocomplete="off" required></label>
+      <label>Senha (mín. 8)<input id="np" type="password" autocomplete="new-password" required></label>
+      <label>Papel<select id="nr"><option value="user">Usuário</option><option value="admin">Administrador</option></select></label>
+      <button class="sm pri" style="min-height:46px">Criar usuário</button>
+    </form>
+    <p class="msg" id="um" role="alert"></p>
+    <table><thead><tr><th>Usuário</th><th>Papel</th><th>Situação</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="users"></tbody></table>
+  </section>
+
+  <section>
+    <h2>Assistentes de IA</h2>
+    <p>As chaves ficam cifradas no servidor e nunca são enviadas ao navegador. Deixe o campo da chave vazio para manter a atual.</p>
+    <form id="aif" novalidate>
+      <div class="ai">
+        <fieldset><legend>Claude (Anthropic)</legend>
+          <p style="margin:0 0 10px;color:var(--mute);font-size:14px">Situação: <span id="a-st"></span></p>
+          <label>Chave da API<input id="a-key" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+          <label>Modelo<input id="a-model" autocomplete="off"></label>
+          <button type="button" class="sm bad" data-clear="anthropic">Remover chave</button>
+        </fieldset>
+        <fieldset><legend>ChatGPT (OpenAI)</legend>
+          <p style="margin:0 0 10px;color:var(--mute);font-size:14px">Situação: <span id="o-st"></span></p>
+          <label>Chave da API<input id="o-key" type="password" autocomplete="off" placeholder="sk-…"></label>
+          <label>Modelo<input id="o-model" autocomplete="off"></label>
+          <button type="button" class="sm bad" data-clear="openai">Remover chave</button>
+        </fieldset>
+      </div>
+      <button class="sm pri" style="margin-top:16px">Salvar configurações de IA</button>
+      <p class="ok" id="aok" role="status"></p><p class="msg" id="aerr" role="alert"></p>
+    </form>
+  </section>
+
+  <section>
+    <h2>Minha senha</h2>
+    <form class="grid" id="pw" novalidate>
+      <label>Senha atual<input id="pc" type="password" autocomplete="current-password"></label>
+      <label>Nova senha<input id="pn" type="password" autocomplete="new-password"></label>
+      <button class="sm pri" style="min-height:46px">Trocar senha</button>
+    </form>
+    <p class="ok" id="pok" role="status"></p><p class="msg" id="perr" role="alert"></p>
+  </section>
+</main>
+<script type="module" src="/js/admin.js"></script>
+</body>
+</html>

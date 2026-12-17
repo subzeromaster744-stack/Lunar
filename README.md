@@ -1,0 +1,55 @@
+# Lunar
+
+Editor de imagens em camadas que roda no navegador, publicado como Worker no Cloudflare. Para entrar é preciso fazer login. O administrador cria os usuários e cadastra as chaves da Claude e da OpenAI, que alimentam um assistente de edição dentro do editor.
+
+## O que o editor faz
+
+- **Camadas:** 16 modos de mesclagem, opacidade, máscaras, estilos (sombra, brilho externo e traçado), camadas de texto editáveis, arrastar para reordenar, mesclar e achatar.
+- **Seleções:** retângulo, elipse, laço livre e poligonal, varinha mágica. Modos adicionar, subtrair e interseção. Suavizar, expandir, contrair e inverter. Pintura, filtros e ajustes respeitam bordas suaves.
+- **Pintura:** pincel com dureza, fluxo, espaçamento e pressão de caneta. Também lápis, borracha, carimbo, subexposição e superexposição, degradê linear e radial, e balde de tinta com tolerância.
+- **Formas e texto:** retângulo, retângulo arredondado, elipse, estrela e linha. Para texto: fonte, tamanho, negrito, itálico, alinhamento, entrelinha e espaçamento.
+- **Transformar:** transformação livre (escala, rotação e espelhamento). Corte com proporções fixas. Tamanho da imagem, tamanho da tela com âncora, girar e espelhar.
+- **Ajustes:** brilho e contraste, níveis, curvas, exposição, vibração, matiz e saturação (com colorir), equilíbrio de cores, preto e branco, sépia, inverter, posterizar e limiar.
+- **Filtros:** desfoque gaussiano, máscara de nitidez, ruído, mosaico, relevo, detectar bordas e vinheta.
+- **Histórico:** até 40 passos, com painel para voltar a qualquer ponto. Há também histograma e conta-gotas com média.
+- **Arquivos:** abre imagens, inclusive arrastando e colando. Salva o projeto em `.lunar`, mantendo camadas, máscaras e texto, e exporta PNG, JPEG ou WebP.
+- **Assistente de IA:** Claude ou ChatGPT. A pergunta segue com uma cópia reduzida da imagem. Quando a IA sugere ajustes, um botão aplica tudo na camada ou numa camada nova, e Ctrl+Z desfaz.
+
+Os atalhos seguem as convenções comuns dos editores de imagem. A lista completa está em **Editar › Atalhos de teclado**.
+
+## Estrutura
+
+```
+worker/index.js      login, sessões, admin de usuários, chaves cifradas e proxy de IA
+public/              editor (HTML, CSS e módulos JS, sem build)
+public/js/core/      matemática de pixels e máscaras, testada em Node
+migrations/          esquema do banco D1
+tests/run.mjs        testes (npm test)
+```
+
+## Colocar no ar (Cloudflare)
+
+O banco D1 `lunar` já foi criado e o esquema já está aplicado. O `wrangler.jsonc` aponta para ele.
+
+1. No Cloudflare, abra **Workers & Pages › lunar › Settings › Variables and Secrets** e crie um secret chamado `LUNAR_SECRET` com um valor longo e aleatório. Guarde esse valor: ele é a chave de instalação e também cifra as chaves de API. Se for trocado, as chaves de IA precisam ser cadastradas de novo.
+2. Faça um push para `main`, ou rode **Retry deployment** no painel, para o Worker publicar com o secret.
+3. Abra `https://<seu-worker>/setup`, digite o valor do `LUNAR_SECRET` e crie o administrador. Essa página só funciona enquanto não existe nenhum usuário.
+4. Em **/admin**, crie os usuários e cole as chaves da Anthropic e da OpenAI. O modelo de cada uma pode ser trocado no mesmo lugar.
+
+## Segurança
+
+- As senhas usam PBKDF2-SHA256 com 100 mil iterações e sal por usuário.
+- As sessões ficam num cookie `HttpOnly`, `Secure` e `SameSite=Strict`. O banco guarda só o hash do token, e a sessão vale 7 dias.
+- O login é bloqueado por 15 minutos depois de 10 tentativas erradas do mesmo IP.
+- As chaves de API ficam cifradas com AES-GCM no D1 e nunca chegam ao navegador. Quem chama a Claude ou a OpenAI é o Worker.
+- Todas as páginas e arquivos do editor exigem sessão válida. Só `/login` e `/setup` são públicos.
+
+## Desenvolvimento local
+
+```
+npm install
+echo 'LUNAR_SECRET="qualquer-coisa"' > .dev.vars
+npx wrangler d1 migrations apply lunar --local
+npm run dev        # http://localhost:8787
+npm test
+```

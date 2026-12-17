@@ -1,0 +1,14 @@
+{
+  "name": "lunar",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate": "wrangler d1 migrations apply lunar --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

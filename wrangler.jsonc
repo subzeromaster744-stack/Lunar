@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lunar",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  // Todo pedido passa pelo Worker primeiro, para exigir login antes de servir o editor.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lunar",
+      "database_id": "86cb3ca2-9b2e-4689-9c99-6bfc7ea95ba4",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": true }
+}

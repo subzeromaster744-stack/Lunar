@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Instalação — Lunar</title>
+<link rel="icon" href="/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Inter+Tight:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/auth.css">
+</head>
+<body>
+<form class="card" id="f" novalidate>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4a12 12 0 1 0 8 19A10 10 0 0 1 20 4z"/></svg>Lunar</div>
+  <p class="sub">Crie a conta de administrador. Isto só funciona uma vez.</p>
+  <label>Chave de instalação (o valor do secret <code>LUNAR_SECRET</code>)<input id="k" type="password" autocomplete="off" required></label>
+  <label>Usuário do administrador<input id="u" autocomplete="username" required></label>
+  <label>Senha (mínimo 8 caracteres)<input id="p" type="password" autocomplete="new-password" minlength="8" required></label>
+  <label>Repita a senha<input id="p2" type="password" autocomplete="new-password" required></label>
+  <button id="b">Criar administrador</button>
+  <p class="msg" id="m" role="alert"></p>
+</form>
+<script src="/auth.js"></script>
+<script>
+fetch('/api/setup-status').then(r => r.json()).then(s => {
+  if (!s.secretSet) m.textContent = 'Configure o secret LUNAR_SECRET no Cloudflare antes de continuar.';
+  else if (!s.needsSetup) location.replace('/login');
+}).catch(() => {});
+authForm('/api/setup', () => {
+  if (p.value !== p2.value) throw new Error('As senhas não conferem');
+  return { key: k.value, username: u.value.trim(), password: p.value };
+}, '/admin');
+</script>
+</body>
+</html>

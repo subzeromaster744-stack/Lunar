@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lunar — editor de imagens</title>
+<meta name="description" content="Lunar é um editor de imagens em camadas que roda no navegador: seleções, máscaras, pincéis, transformação livre, ajustes e filtros.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M20 4a12 12 0 1 0 8 19A10 10 0 0 1 20 4z' fill='%2347d6b6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=Roboto+Mono:wght@400;700&family=Caveat:wght@400;700&family=Montserrat:ital,wght@0,400;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/lunar.css">
+</head>
+<body>
+<header id="bar">
+  <div id="logo" aria-label="Lunar"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4a12 12 0 1 0 8 19A10 10 0 0 1 20 4z"/></svg>Lunar</div>
+  <nav id="menus" aria-label="Menu principal"></nav>
+  <div id="docname"></div>
+</header>
+<div id="opts" role="toolbar" aria-label="Opções da ferramenta"></div>
+<main id="main">
+  <nav id="tools" aria-label="Ferramentas"></nav>
+  <section id="vp" aria-label="Área de trabalho">
+    <div id="board"><canvas id="view"></canvas></div>
+    <canvas id="ov"></canvas>
+    <textarea id="txt" spellcheck="false" aria-label="Editar texto"></textarea>
+    <div id="drop">Solte a imagem aqui</div>
+    <div id="status"><span id="st-zoom">100%</span><span id="st-size"></span><span id="st-pos"></span><span id="st-rgb"></span><span id="st-hint"></span></div>
+  </section>
+  <aside id="side">
+    <details class="pn" open><summary>Assistente de IA</summary><div id="p-ai"></div></details>
+    <details class="pn" open><summary>Cor</summary><div id="p-color"></div></details>
+    <details class="pn"><summary>Histograma</summary><div id="p-histo"></div></details>
+    <details class="pn" open><summary>Camadas</summary><div id="p-layers"></div></details>
+    <details class="pn" open><summary>Histórico</summary><div id="p-history"></div></details>
+  </aside>
+</main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file" accept="image/*,.lunar,application/json" hidden>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

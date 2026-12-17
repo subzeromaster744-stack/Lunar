@@ -1,0 +1,16 @@
+:root{color-scheme:light dark;--bg:light-dark(#e9ecf1,#111318);--pan:light-dark(#fff,#1a1d24);--ink:light-dark(#12151b,#e6e8ee);--mute:light-dark(#5b6372,#8d95a5);--line:light-dark(#cfd5de,#2a2f3a);--acc:#47d6b6;--bad:#ff5d5d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:grid;place-items:center;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.card{width:min(100%,400px);background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:28px}
+.brand{display:flex;align-items:center;gap:10px;font:600 28px/1 "Inter Tight",Inter,sans-serif;margin-bottom:6px}
+.brand svg{width:30px;height:30px;fill:var(--acc)}
+p.sub{color:var(--mute);margin:0 0 22px}
+label{display:grid;gap:6px;margin-bottom:14px;color:var(--mute);font-size:14px}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button{width:100%;font:600 16px Inter,sans-serif;border:0;border-radius:8px;padding:12px;min-height:46px;background:var(--acc);color:#06231c;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.msg{min-height:22px;margin:10px 0 0;font-size:14px;color:var(--bad)}
+.hint{font-size:14px;color:var(--mute);margin-top:16px}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}

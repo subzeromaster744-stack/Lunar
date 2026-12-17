@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrar — Lunar</title>
+<link rel="icon" href="/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Inter+Tight:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/auth.css">
+</head>
+<body>
+<form class="card" id="f" novalidate>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4a12 12 0 1 0 8 19A10 10 0 0 1 20 4z"/></svg>Lunar</div>
+  <p class="sub">Entre para abrir o editor.</p>
+  <label>Usuário<input id="u" name="username" autocomplete="username" required autofocus></label>
+  <label>Senha<input id="p" name="password" type="password" autocomplete="current-password" required></label>
+  <button id="b">Entrar</button>
+  <p class="msg" id="m" role="alert"></p>
+  <p class="hint" id="setup" hidden>Primeiro acesso? <a href="/setup">Criar o administrador</a></p>
+</form>
+<script src="/auth.js"></script>
+<script>
+authForm('/api/login', () => ({ username: u.value.trim(), password: p.value }), '/');
+fetch('/api/setup-status').then(r => r.json()).then(s => { if (s.needsSetup) document.getElementById('setup').hidden = false; }).catch(() => {});
+</script>
+</body>
+</html>
