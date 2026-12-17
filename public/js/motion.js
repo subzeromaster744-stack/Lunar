@@ -241,7 +241,7 @@ function drawOverlay() {
   x.setTransform(vk * dpr, 0, 0, vk * dpr, 0, 0);
   const P = propsAt(L, MO.t), cs = corners(L, P), lw = 1 / vk;
   x.beginPath(); cs.forEach((c, i) => (i ? x.lineTo(c.x, c.y) : x.moveTo(c.x, c.y))); x.closePath();
-  x.lineWidth = lw * 1.5; x.strokeStyle = '#47d6b6'; x.stroke();
+  x.lineWidth = lw * 1.5; x.strokeStyle = '#e9dcae'; x.stroke();
   for (const c of cs) { x.fillStyle = '#fff'; x.fillRect(c.x - 4 * lw, c.y - 4 * lw, 8 * lw, 8 * lw); x.strokeRect(c.x - 4 * lw, c.y - 4 * lw, 8 * lw, 8 * lw); }
   x.beginPath(); x.arc(P.pos[0], P.pos[1], 5 * lw, 0, 7); x.moveTo(P.pos[0] - 8 * lw, P.pos[1]); x.lineTo(P.pos[0] + 8 * lw, P.pos[1]); x.moveTo(P.pos[0], P.pos[1] - 8 * lw); x.lineTo(P.pos[0], P.pos[1] + 8 * lw); x.stroke();
 }
@@ -304,7 +304,7 @@ function drawTimeline() {
   const dpr = devicePixelRatio || 1, W = tlc.parentElement.clientWidth, R = rows(), H = Math.max(R.length * ROW, tlc.parentElement.parentElement.clientHeight - 2);
   if (!MO.view.pps) fitTimeline();
   for (const [c, h] of [[tlc, H], [rul, 28]]) { c.width = W * dpr; c.height = h * dpr; c.style.width = W + 'px'; c.style.height = h + 'px'; }
-  const css = getComputedStyle(document.body), ink = css.getPropertyValue('--ink'), mute = css.getPropertyValue('--mute'), line = css.getPropertyValue('--line'), acc = '#47d6b6';
+  const css = getComputedStyle(document.body), ink = css.getPropertyValue('--ink'), mute = css.getPropertyValue('--mute'), line = css.getPropertyValue('--line'), acc = '#e9dcae';
   // ruler
   rux.setTransform(dpr, 0, 0, dpr, 0, 0); rux.clearRect(0, 0, W, 28);
   const fps = MO.comp.fps, steps = [1 / fps, 5 / fps, 0.5, 1, 2, 5, 10, 30, 60], step = steps.find(s => s * MO.view.pps >= 60) || 60;

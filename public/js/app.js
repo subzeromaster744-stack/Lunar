@@ -156,7 +156,7 @@ export function drawOverlay() {
   if (S.xf) drawBox(x, S.xf.box, true);
   if (S.edit) {
     const b = D.textBounds(S.edit.L), p = toScr(b);
-    x.strokeStyle = 'rgba(71,214,182,.8)'; x.setLineDash([3, 3]); x.strokeRect(p.x - 4, p.y - 4, b.w * z + 8, b.h * z + 8); x.setLineDash([]);
+    x.strokeStyle = 'rgba(233,220,174,.8)'; x.setLineDash([3, 3]); x.strokeRect(p.x - 4, p.y - 4, b.w * z + 8, b.h * z + 8); x.setLineDash([]);
   }
   const t = effectiveTool();
   drawGuides(x);
@@ -184,7 +184,7 @@ export const boxRect = b => ({ x: b.cx - Math.abs(b.w) / 2, y: b.cy - Math.abs(b
 function drawBox(x, b, rotatable) {
   x.beginPath();
   ['nw', 'ne', 'se', 'sw'].forEach((h, i) => { const q = toScr(handlePt(b, h)); i ? x.lineTo(q.x, q.y) : x.moveTo(q.x, q.y); });
-  x.closePath(); x.lineWidth = 1; x.strokeStyle = '#47d6b6'; x.stroke();
+  x.closePath(); x.lineWidth = 1; x.strokeStyle = '#e9dcae'; x.stroke();
   for (const h in HD) { const q = toScr(handlePt(b, h)); x.fillStyle = '#fff'; x.fillRect(q.x - 4, q.y - 4, 8, 8); x.strokeRect(q.x - 4, q.y - 4, 8, 8); }
   if (rotatable) { const q = toScr({ x: b.cx, y: b.cy }); x.beginPath(); x.arc(q.x, q.y, 3, 0, 7); x.stroke(); }
 }
@@ -863,7 +863,7 @@ new ResizeObserver(() => placeBoard()).observe(vp);
 const rx = $('#rul-x'), ry = $('#rul-y');
 export function drawRulers() {
   if (!S.rulers || !doc.w) return;
-  const dpr = devicePixelRatio || 1, css = getComputedStyle(document.body), mute = css.getPropertyValue('--mute'), acc = '#47d6b6';
+  const dpr = devicePixelRatio || 1, css = getComputedStyle(document.body), mute = css.getPropertyValue('--mute'), acc = '#e9dcae';
   const z = S.zoom, unit = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000].find(u => u * z >= 60) || 5000;
   for (const [c, horiz] of [[rx, true], [ry, false]]) {
     const W = c.clientWidth, H = c.clientHeight;

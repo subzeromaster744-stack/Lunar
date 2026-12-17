@@ -3,12 +3,12 @@
 #ws-switch{display:flex;gap:2px;padding:3px;margin-right:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
 #ws-switch button{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:7px;font-weight:600;color:var(--mute);transition:background .15s,color .15s}
 #ws-switch button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
-#ws-switch button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);box-shadow:0 2px 10px #47d6b655}
+#ws-switch button[aria-pressed=true]{background:var(--acc-grad);color:var(--acc-ink);box-shadow:0 2px 10px #e9dcae55}
 #ws-switch button:hover:not([aria-pressed=true]){color:var(--ink);background:var(--pan2)}
 .btn,.ib{transition:border-color .15s,background .15s,transform .1s}
 .btn:active,.ib:active{transform:translateY(1px)}
 #tools button{transition:background .12s,color .12s}
-#tools button[aria-pressed=true]{box-shadow:0 2px 10px #47d6b655}
+#tools button[aria-pressed=true]{box-shadow:0 2px 10px #e9dcae55}
 .pn>summary{letter-spacing:.01em}
 .sendbar{padding:10px 12px;border-bottom:1px solid var(--line)}
 .sendbar .btn{width:100%;min-height:38px}
@@ -21,7 +21,7 @@ dialog[open]{animation:pop .16s ease-out}
 #welcome{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--acc) 18%,var(--work)),var(--work) 70%);z-index:6;padding:16px}
 #welcome[hidden]{display:none}
 .wc{max-width:640px;text-align:center}
-.wc .moon{width:64px;height:64px;fill:var(--acc);filter:drop-shadow(0 0 24px #47d6b688)}
+.wc .moon{width:64px;height:64px;fill:var(--acc);filter:drop-shadow(0 0 24px #e9dcae88)}
 .wc h1{font:700 40px/1.05 "Inter Tight",Inter,sans-serif;margin:14px 0 8px}
 .wc p{color:var(--mute);margin:0 0 22px;font-size:16px}
 .wgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
@@ -39,10 +39,10 @@ body.mo #opts,body.mo #main,body.mo #menus,body.mo #doctabs{display:none}
 .ib{border:1px solid var(--line);background:var(--pan2);border-radius:7px;padding:6px 11px;min-height:34px;font-weight:500}
 .ib:hover:not(:disabled){border-color:var(--acc)}
 .ib:disabled{opacity:.4;cursor:default}
-.ib.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+.ib.pri{background:var(--acc-grad);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
 .ib.sm{min-height:26px;padding:2px 8px;font-size:13px}
 .transport .ib{min-width:36px}
-.ib.play{min-width:46px;background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-size:15px}
+.ib.play{min-width:46px;background:var(--acc-grad);border-color:var(--acc);color:var(--acc-ink);font-size:15px}
 #mo-time{width:96px;text-align:center;font:600 15px "Roboto Mono",monospace;padding:6px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
 .lp{display:flex;gap:5px;align-items:center;color:var(--mute);margin-left:4px}
 #mo-main{display:grid;grid-template-columns:230px minmax(0,1fr) 290px;min-height:0}
@@ -81,7 +81,7 @@ body.mo #opts,body.mo #main,body.mo #menus,body.mo #doctabs{display:none}
 #mo-rec{position:absolute;inset:auto 16px 16px 16px;display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--pan);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0008}
 #mo-rec[hidden]{display:none}
 #mo-rec .pb{flex:1;height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
-#mo-rec .pb i{display:block;height:100%;width:0;background:var(--acc)}
+#mo-rec .pb i{display:block;height:100%;width:0;background:var(--acc-grad)}
 #mo-tl{display:grid;grid-template-rows:28px minmax(0,1fr);border-top:1px solid var(--line);background:var(--pan);min-height:0}
 #mo-tl-head,#mo-tl-body{display:grid;grid-template-columns:300px minmax(0,1fr)}
 #mo-tl-head{border-bottom:1px solid var(--line)}
