@@ -26,6 +26,7 @@ export const TOOLS = [
   ['eraser', 'Borracha', 'E', 'M7 21h13M4.5 15.5l9-9a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L13 19H8.5z'],
   ['clone', 'Carimbo (Alt+clique define a origem)', 'S', 'M9 4h6v5l3 2v3H6v-3l3-2zM5 17h14v3H5z'],
   ['dodge', 'Subexposição / Superexposição', 'O', 'M12 3a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM12 15v6'],
+  ['retouch', 'Dedo / Desfocar / Nitidez', 'R', 'M9 21v-8.5a1.5 1.5 0 0 1 3 0V11a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0v4c0 3-2 5-5 5H9zM12 4v3M8 5l1.5 2.5M16 5l-1.5 2.5'],
   ['grad', 'Degradê', 'G', 'M4 4h16v16H4zM8 4v16M12 4v16M16 4v16'],
   ['fill', 'Balde de tinta', 'K', 'M5 12l6.5-6.5L18 12l-6.5 6.5zM5 12h13M20 16s1.5 2 1.5 3a1.5 1.5 0 0 1-3 0c0-1 1.5-3 1.5-3z'],
   null,
@@ -82,6 +83,7 @@ function options() {
     case 'eraser': h += rng(t, 'size', 'Tamanho', 1, 1000, 'px') + rng(t, 'hard', 'Dureza', 0, 100, '%') + rng(t, 'op', 'Opacidade', 1, 100, '%') + rng(t, 'flow', 'Fluxo', 1, 100, '%'); break;
     case 'clone': h += rng(t, 'size', 'Tamanho', 1, 1000, 'px') + rng(t, 'hard', 'Dureza', 0, 100, '%') + rng(t, 'op', 'Opacidade', 1, 100, '%') + chk(t, 'all', 'Todas as camadas') + '<button class="btn" data-c="cloneReset">Realinhar origem</button>'; break;
     case 'dodge': h += seg(t, 'kind', [['dodge', 'Clarear'], ['burn', 'Escurecer']]) + rng(t, 'size', 'Tamanho', 1, 1000, 'px') + rng(t, 'hard', 'Dureza', 0, 100, '%') + rng(t, 'exposure', 'Exposição', 1, 100, '%'); break;
+    case 'retouch': h += seg(t, 'kind', [['smudge', 'Dedo'], ['blur', 'Desfocar'], ['sharpen', 'Nitidez']]) + rng(t, 'size', 'Tamanho', 2, 500, 'px') + rng(t, 'hard', 'Dureza', 0, 100, '%') + rng(t, 'strength', 'Intensidade', 1, 100, '%'); break;
     case 'fill': h += rng(t, 'tol', 'Tolerância', 0, 255) + rng(t, 'op', 'Opacidade', 1, 100, '%') + chk(t, 'contig', 'Contíguo') + chk(t, 'all', 'Todas as camadas'); break;
     case 'grad': h += seg(t, 'type', [['linear', 'Linear'], ['radial', 'Radial']]) + sel(t, 'kind', [['fgbg', 'Principal → secundária'], ['fgtr', 'Principal → transparente']]) + chk(t, 'rev', 'Inverter') + rng(t, 'op', 'Opacidade', 1, 100, '%'); break;
     case 'marquee': h += seg(t, 'shape', [['rect', 'Retângulo'], ['ellipse', 'Elipse']]) + seg(t, 'mode', MODES) + num(t, 'feather', 'Suavizar px', 0, 250) + `<label>Proporção${sel(t, 'ratio', RATIOS)}</label>`; break;
@@ -195,7 +197,110 @@ function buildHisto() {
   $('#p-histo').innerHTML = `<canvas id="histo" width="256" height="110"></canvas><div style="display:flex;gap:8px;align-items:center;margin-top:6px;color:var(--mute)">Canal <select id="hch" style="padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--pan2)"><option value="rgb">RGB</option><option value="l">Luminosidade</option><option value="r">Vermelho</option><option value="g">Verde</option><option value="b">Azul</option></select></div>`;
   $('#hch').addEventListener('change', drawHisto);
 }
-function scheduleHisto() { if (!$('#p-histo').closest('details').open) return; clearTimeout(histT); histT = setTimeout(drawHisto, 300); }
+function scheduleHisto() { if ($('#p-histo').hidden) return; clearTimeout(histT); histT = setTimeout(drawHisto, 300); }
+
+// ---------- navigator ----------
+
+function buildNav() {
+  $('#p-nav').innerHTML = '<canvas id="navc" aria-label="Navegador: clique para centralizar a vista"></canvas><div class="navz"><button class="btn" data-c="zoomOut" aria-label="Reduzir">−</button><input type="range" id="navz" min="-4.6" max="4.1" step="0.01" aria-label="Zoom"><button class="btn" data-c="zoomIn" aria-label="Aumentar">+</button></div>';
+  const c = $('#navc');
+  const go = e => {
+    const r = c.getBoundingClientRect(), k = navK(c), ox = (c.clientWidth - doc.w * k) / 2, oy = (c.clientHeight - doc.h * k) / 2;
+    const px = (e.clientX - r.left - ox) / k, py = (e.clientY - r.top - oy) / k;
+    S.ox = A.vp.clientWidth / 2 - px * S.zoom; S.oy = A.vp.clientHeight / 2 - py * S.zoom; A.placeBoard();
+  };
+  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); go(e); c.onpointermove = go; c.onpointerup = () => (c.onpointermove = null); });
+  $('#navz').addEventListener('input', e => A.setZoom(Math.exp(+e.target.value)));
+}
+const navK = c => Math.min(c.clientWidth / doc.w, c.clientHeight / doc.h);
+let navRaf = 0;
+function drawNav() {
+  if ($('#p-nav').hidden || navRaf) return;
+  navRaf = requestAnimationFrame(() => {
+    navRaf = 0;
+    const c = $('#navc'), dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+    if (!W || !doc.w) return;
+    c.width = W * dpr; c.height = H * dpr;
+    const x = c.getContext('2d'), k = navK(c), ox = (W - doc.w * k) / 2, oy = (H - doc.h * k) / 2;
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.drawImage(A.view, ox, oy, doc.w * k, doc.h * k);
+    const vx = (-S.ox / S.zoom) * k + ox, vy = (-S.oy / S.zoom) * k + oy, vw = (A.vp.clientWidth / S.zoom) * k, vh = (A.vp.clientHeight / S.zoom) * k;
+    x.strokeStyle = '#ff4d4d'; x.lineWidth = 1.5; x.strokeRect(vx, vy, vw, vh);
+    if (document.activeElement !== $('#navz')) $('#navz').value = Math.log(S.zoom);
+  });
+}
+
+// ---------- tabbed docks ----------
+
+function bindDocks() {
+  document.querySelectorAll('.dock').forEach(dk => {
+    const show = id => {
+      dk.querySelectorAll('.pane').forEach(p => (p.hidden = p.id !== id));
+      dk.querySelectorAll('[data-pane]').forEach(b => b.setAttribute('aria-selected', b.dataset.pane === id));
+      try { localStorage.setItem('lunar-dock-' + dk.dataset.dock, id); } catch { /* storage off */ }
+      if (id === 'p-histo') drawHisto();
+      if (id === 'p-nav') drawNav();
+    };
+    dk.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-pane]'); if (b) show(b.dataset.pane); });
+    let saved = null;
+    try { saved = localStorage.getItem('lunar-dock-' + dk.dataset.dock); } catch { /* storage off */ }
+    show(saved && dk.querySelector('#' + saved) ? saved : dk.querySelector('[data-pane]').dataset.pane);
+    dk.show = show;
+  });
+}
+
+// ---------- document tabs ----------
+
+const tabs = [];
+let cur = 0;
+const stateOf = () => ({ doc: { ...doc }, hist: { states: D.history.states, idx: D.history.idx }, view: { zoom: S.zoom, ox: S.ox, oy: S.oy } });
+function applyState(st) {
+  Object.assign(doc, st.doc);
+  D.history.states = st.hist.states; D.history.idx = st.hist.idx;
+  Object.assign(S, st.view);
+  A.placeBoard(); A.refresh();
+}
+// Before building a new document: keep the current one in its tab, unless it is untouched.
+function openTab() {
+  A.cancelInteractions(); A.commitText();
+  if (!tabs.length) { tabs.push(null); cur = 0; return; }
+  if (!doc.dirty && D.history.states.length <= 1) return;
+  tabs[cur] = stateOf();
+  tabs.push(null);
+  cur = tabs.length - 1;
+}
+function switchTab(i) {
+  if (i === cur || !tabs[i]) return;
+  A.cancelInteractions(); A.commitText();
+  tabs[cur] = stateOf();
+  cur = i;
+  applyState(tabs[i]);
+}
+async function closeTab(i) {
+  if (i !== cur) switchTab(i);
+  if (doc.dirty && !(await confirmBox('Fechar documento', `“${doc.name}” tem alterações não salvas.`))) return;
+  if (tabs.length === 1) { tabs.length = 0; newDocument(1600, 1000, '#ffffff'); welcome(true); return; }
+  tabs.splice(cur, 1);
+  cur = Math.min(cur, tabs.length - 1);
+  applyState(tabs[cur]);
+}
+function drawTabs() {
+  const box = $('#doctabs');
+  box.innerHTML = tabs.map((t, i) => {
+    const d = i === cur ? doc : t.doc;
+    return `<div class="tab${i === cur ? ' on' : ''}" role="tab" aria-selected="${i === cur}" data-tab="${i}" title="${esc(d.name)} — ${d.w} × ${d.h}"><span>${esc(d.name)}${d.dirty ? ' •' : ''}</span><button data-close="${i}" aria-label="Fechar ${esc(d.name)}">×</button></div>`;
+  }).join('') + '<button class="add" data-c="new" aria-label="Novo documento" title="Novo documento (Alt+N)">＋</button>';
+}
+function bindTabs() {
+  $('#doctabs').addEventListener('click', e => {
+    const c = e.target.closest('[data-close]');
+    if (c) { closeTab(+c.dataset.close); return; }
+    const t = e.target.closest('[data-tab]');
+    if (t) switchTab(+t.dataset.tab);
+  });
+  $('#doctabs').addEventListener('auxclick', e => { const t = e.target.closest('[data-tab]'); if (t && e.button === 1) closeTab(+t.dataset.tab); });
+}
+const anyDirty = () => doc.dirty || tabs.some((t, i) => i !== cur && t?.doc.dirty);
 function drawHisto() {
   const v = A.view, k = Math.min(1, 400 / Math.max(v.width, v.height)), c = mk(Math.max(1, v.width * k), Math.max(1, v.height * k));
   c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
@@ -258,7 +363,11 @@ function drawLayers() {
     const fx = document.createElement('span');
     fx.className = 'fx'; fx.textContent = Object.values(L.fx).some(f => f?.on) ? 'fx' : '';
     fx.ondblclick = () => cmd('styles');
-    row.append(eye, th, mk_, nm, fx);
+    const lk = document.createElement('button');
+    lk.className = 'lk'; lk.textContent = '▦'; lk.setAttribute('aria-pressed', !!L.lockAlpha);
+    lk.title = 'Travar pixels transparentes (/)'; lk.setAttribute('aria-label', 'Travar transparência de ' + L.name);
+    lk.onclick = e => { e.stopPropagation(); L.lockAlpha = !L.lockAlpha; D.commit(L.lockAlpha ? 'Travar transparência' : 'Destravar transparência', []); panels(); };
+    row.append(eye, th, mk_, nm, fx, lk);
     row.onclick = () => { if (doc.active !== i) { A.commitText(); doc.active = i; if (!doc.layers[i].mask) doc.editMask = false; } panels(); };
     row.ondragstart = e => { dragFrom = i; row.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; };
     row.ondragend = () => row.classList.remove('drag');
@@ -322,7 +431,7 @@ export function panels() {
   document.querySelectorAll('#tools [data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === S.tool));
   $('#st-hint').textContent = doc.editMask ? 'Pintando na máscara — preto oculta, branco revela' : doc.sel ? 'Seleção ativa' : '';
   status();
-  $('#docname').querySelector('#dn').textContent = doc.name + (doc.dirty ? ' •' : '');
+  drawTabs();
 }
 
 // ---------- dialogs ----------
@@ -479,6 +588,7 @@ const ADJ = {
   invert: () => pixelDialog('Inverter', [], d => P.invert(d)),
   sepia: () => pixelDialog('Sépia', [{ k: 'a', label: 'Intensidade', min: 0, max: 100, val: 100 }], (d, w, h, v) => P.sepia(d, v.a)),
   posterize: () => pixelDialog('Posterizar', [{ k: 'n', label: 'Níveis', min: 2, max: 32, val: 4 }], (d, w, h, v) => P.posterize(d, v.n)),
+  gmap: () => pixelDialog('Mapa de degradê', [], d => P.gradientMap(d, S.fg, S.bg)),
   threshold: () => pixelDialog('Limiar', [{ k: 't', label: 'Limiar', min: 1, max: 255, val: 128 }], (d, w, h, v) => P.threshold(d, v.t)),
 };
 const FILTERS = {
@@ -489,6 +599,10 @@ const FILTERS = {
   pixelate: () => pixelDialog('Mosaico', [{ k: 's', label: 'Tamanho da célula', min: 2, max: 200, val: 12 }], (d, w, h, v) => P.pixelate(d, w, h, v.s)),
   emboss: () => pixelDialog('Relevo', [], (d, w, h) => P.emboss(d, w, h)),
   edges: () => pixelDialog('Detectar bordas', [], (d, w, h) => P.findEdges(d, w, h)),
+  motion: () => pixelDialog('Desfoque de movimento', [{ k: 'a', label: 'Ângulo', min: -180, max: 180, val: 0 }, { k: 'd', label: 'Distância (px)', min: 1, max: 100, val: 15 }], (d, w, h, v) => P.motionBlur(d, w, h, v.a, v.d)),
+  median: () => pixelDialog('Reduzir ruído', [{ k: 'r', label: 'Raio', type: 'select', val: 1, options: [[1, '1 px (suave)'], [2, '2 px (forte)']] }], (d, w, h, v) => P.median(d, w, h, +v.r)),
+  chroma: () => pixelDialog('Aberração cromática', [{ k: 's', label: 'Deslocamento (px)', min: 1, max: 40, val: 4 }], (d, w, h, v) => P.chromatic(d, w, h, v.s)),
+  clouds: () => pixelDialog('Renderizar nuvens', [{ k: 's', label: 'Escala', min: 10, max: 800, val: 200 }, { k: 'seed', label: 'Variação', min: 1, max: 99, val: 7 }], (d, w, h, v) => P.clouds(d, w, h, S.fg, S.bg, v.s, v.seed)),
   vignette: () => pixelDialog('Vinheta', [{ k: 'a', label: 'Intensidade', min: 0, max: 100, val: 50 }, { k: 's', label: 'Início', min: 0, max: 95, val: 40 }], (d, w, h, v) => P.vignette(d, w, h, v.a, v.s)),
 };
 
@@ -527,8 +641,8 @@ function stylesDialog() {
 
 export function welcome(show) { $('#welcome').hidden = !show; }
 export function newDocument(w, h, bg, name = 'Sem título') {
-  A.cancelInteractions(); A.commitText(); welcome(false);
-  doc.w = w; doc.h = h; doc.name = name; doc.editMask = false;
+  openTab(); welcome(false);
+  doc.w = w; doc.h = h; doc.name = name; doc.editMask = false; doc.dirty = false; doc.guides = { x: [], y: [] };
   const L = new D.Layer(w, h, 'Fundo');
   if (bg) { L.x.fillStyle = bg; L.x.fillRect(0, 0, w, h); }
   doc.layers = [L]; doc.active = 0;
@@ -570,7 +684,6 @@ export async function openFile(file, asLayer) {
     // shortcut: images over 8192 px are scaled down so the browser keeps up; raise MAX_SIDE for big machines
     const k = Math.min(1, MAX_SIDE / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k);
     if (asLayer && doc.layers.length && $('#welcome').hidden) { addImageLayer(img, name); return; }
-    if (doc.dirty && !(await confirmBox('Abrir imagem', 'As alterações não salvas no documento atual serão perdidas.'))) return;
     newDocument(w, h, null, name);
     doc.layers[0].name = name;
     doc.layers[0].x.drawImage(img, 0, 0, w, h);
@@ -592,7 +705,7 @@ async function saveProject() {
   A.commitText();
   const data = {
     app: 'lunar', version: 1, name: doc.name, w: doc.w, h: doc.h, active: doc.active,
-    layers: doc.layers.map(L => ({ name: L.name, visible: L.visible, opacity: L.opacity, blend: L.blend, fx: L.fx, text: L.text, maskOn: L.maskOn, png: L.c.toDataURL('image/png'), mask: L.mask ? L.mask.toDataURL('image/png') : null })),
+    layers: doc.layers.map(L => ({ name: L.name, visible: L.visible, opacity: L.opacity, blend: L.blend, fx: L.fx, text: L.text, maskOn: L.maskOn, lockAlpha: L.lockAlpha, png: L.c.toDataURL('image/png'), mask: L.mask ? L.mask.toDataURL('image/png') : null })),
   };
   download(new Blob([JSON.stringify(data)], { type: 'application/json' }), doc.name + '.lunar');
   doc.dirty = false; panels();
@@ -601,7 +714,8 @@ async function loadProject(text, fname) {
   let p;
   try { p = JSON.parse(text); } catch { A.toast('Projeto inválido'); return; }
   if (p.app !== 'lunar' || !Array.isArray(p.layers)) { A.toast('Esse arquivo não é um projeto do Lunar'); return; }
-  if (doc.dirty && !(await confirmBox('Abrir projeto', 'As alterações não salvas no documento atual serão perdidas.'))) return;
+  openTab(); welcome(false);
+  doc.guides = { x: [], y: [] }; doc.editMask = false;
   const img = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
   const ok = s => typeof s === 'string' && s.startsWith('data:image/png;base64,');
   doc.w = P.clamp(p.w | 0, 1, 12000); doc.h = P.clamp(p.h | 0, 1, 12000); doc.name = String(p.name || fname.replace(/\.lunar$/i, '')).slice(0, 100);
@@ -609,7 +723,7 @@ async function loadProject(text, fname) {
   for (const o of p.layers) {
     const L = new D.Layer(doc.w, doc.h, String(o.name || 'Camada').slice(0, 100));
     L.visible = o.visible !== false; L.opacity = P.clamp(+o.opacity || 0, 0, 1); L.blend = D.BLENDS.some(b => b[0] === o.blend) ? o.blend : 'source-over';
-    L.fx = o.fx && typeof o.fx === 'object' ? o.fx : {}; L.maskOn = o.maskOn !== false;
+    L.fx = o.fx && typeof o.fx === 'object' ? o.fx : {}; L.maskOn = o.maskOn !== false; L.lockAlpha = !!o.lockAlpha;
     if (ok(o.png)) L.x.drawImage(await img(o.png), 0, 0);
     if (ok(o.mask)) { L.mask = mk(doc.w, doc.h); ctx(L.mask).drawImage(await img(o.mask), 0, 0); }
     if (o.text && typeof o.text.content === 'string') { L.text = { ...o.text }; await document.fonts.load(D.textFont(L.text)).catch(() => {}); D.renderText(L); }
@@ -857,7 +971,7 @@ window.addEventListener('paste', async e => {
 });
 
 function shortcutsDialog() {
-  const rows = [['Ferramentas', TOOLS.filter(Boolean).map(t => `${t[2]} ${t[1]}`).join(' · ')], ['Espaço', 'Mão temporária'], ['Alt (pincel, balde, formas)', 'Conta-gotas temporário'], ['[ e ]', 'Tamanho do pincel (Shift: dureza)'], ['1 … 0', 'Opacidade do pincel 10% … 100%'], ['D / X', 'Cores padrão / trocar cores'], ['Ctrl+Z / Ctrl+Shift+Z', 'Desfazer / refazer'], ['Ctrl+T', 'Transformação livre'], ['Ctrl+J / Ctrl+Shift+J', 'Camada via cópia / recorte'], ['Ctrl+E / Ctrl+Shift+E', 'Mesclar abaixo / visíveis'], ['Ctrl+A / Ctrl+D / Ctrl+Shift+D / Ctrl+Shift+I', 'Tudo / desmarcar / reselecionar / inverter'], ['Ctrl+L / Ctrl+M / Ctrl+U / Ctrl+B', 'Níveis / curvas / matiz e saturação / equilíbrio de cores'], ['Ctrl+I / Ctrl+Shift+U', 'Inverter / preto e branco'], ['Delete / Alt+Delete / Ctrl+Delete', 'Apagar / preencher com principal / com secundária'], ['Ctrl+S / Ctrl+Shift+S / Ctrl+O / Alt+N', 'Salvar projeto / exportar / abrir / novo'], ['Ctrl+0 / Ctrl+1 / Ctrl+= / Ctrl+-', 'Ajustar / 100% / aumentar / reduzir'], ['Ctrl+[ e Ctrl+]', 'Descer / subir camada'], ['Enter / Esc', 'Confirmar / cancelar corte, transformação ou laço']];
+  const rows = [['Ferramentas', TOOLS.filter(Boolean).map(t => `${t[2]} ${t[1]}`).join(' · ')], ['Espaço', 'Mão temporária'], ['Alt (pincel, balde, formas)', 'Conta-gotas temporário'], ['[ e ]', 'Tamanho do pincel (Shift: dureza)'], ['/', 'Travar pixels transparentes'], ['Ctrl+R', 'Mostrar / ocultar réguas (arraste delas para criar guias)'], ['1 … 0', 'Opacidade do pincel 10% … 100%'], ['D / X', 'Cores padrão / trocar cores'], ['Ctrl+Z / Ctrl+Shift+Z', 'Desfazer / refazer'], ['Ctrl+T', 'Transformação livre'], ['Ctrl+J / Ctrl+Shift+J', 'Camada via cópia / recorte'], ['Ctrl+E / Ctrl+Shift+E', 'Mesclar abaixo / visíveis'], ['Ctrl+A / Ctrl+D / Ctrl+Shift+D / Ctrl+Shift+I', 'Tudo / desmarcar / reselecionar / inverter'], ['Ctrl+L / Ctrl+M / Ctrl+U / Ctrl+B', 'Níveis / curvas / matiz e saturação / equilíbrio de cores'], ['Ctrl+I / Ctrl+Shift+U', 'Inverter / preto e branco'], ['Delete / Alt+Delete / Ctrl+Delete', 'Apagar / preencher com principal / com secundária'], ['Ctrl+S / Ctrl+Shift+S / Ctrl+O / Alt+N', 'Salvar projeto / exportar / abrir / novo'], ['Ctrl+0 / Ctrl+1 / Ctrl+= / Ctrl+-', 'Ajustar / 100% / aumentar / reduzir'], ['Ctrl+[ e Ctrl+]', 'Descer / subir camada'], ['Enter / Esc', 'Confirmar / cancelar corte, transformação ou laço']];
   dialog({ title: 'Atalhos de teclado', html: `<table style="border-collapse:collapse;font-size:14px">${rows.map(([k, v]) => `<tr><td style="padding:5px 12px 5px 0;white-space:nowrap;vertical-align:top"><b>${esc(k)}</b></td><td style="padding:5px 0;color:var(--mute)">${esc(v)}</td></tr>`).join('')}</table>` });
 }
 
@@ -913,7 +1027,13 @@ export const CMD = {
   shortcuts: shortcutsDialog,
   sendToMotion: () => MOV.sendDialog({ dialog }),
   openVideo: () => { MOV.setWorkspace('mo'); document.querySelector('#mo-file').click(); },
-  ai: () => { const d = $('#p-ai')?.closest('details'); if (d) { d.open = true; d.scrollIntoView({ block: 'nearest' }); $('#ai-q')?.focus(); } },
+  ai: () => { $('#p-ai').closest('.dock').show('p-ai'); $('#ai-q')?.focus(); },
+  rulers: () => { S.rulers = !S.rulers; document.body.classList.toggle('norulers', !S.rulers); A.drawRulers(); },
+  snap: () => { S.snap = !S.snap; A.toast(S.snap ? 'Encaixar ligado' : 'Encaixar desligado'); },
+  newGuide: () => dialog({ title: 'Nova guia', fields: [{ k: 'axis', label: 'Orientação', type: 'select', val: 'x', options: [['x', 'Vertical'], ['y', 'Horizontal']] }, { k: 'v', label: 'Posição (px)', type: 'number', min: 0, max: 12000, val: Math.round(doc.w / 2) }], onOk: v => A.addGuide(v.axis, v.v) }),
+  clearGuides: () => A.clearGuides(),
+  theme: () => { const r = document.documentElement, next = r.dataset.theme === 'light' ? 'dark' : 'light'; r.dataset.theme = next; try { localStorage.setItem('lunar-theme', next); } catch { /* storage off */ } A.refresh(); },
+  lockAlpha: () => { const L = D.active(); if (!L) return; L.lockAlpha = !L.lockAlpha; D.commit(L.lockAlpha ? 'Travar transparência' : 'Destravar transparência', []); panels(); },
   admin: () => { location.href = '/admin'; },
   logout: async () => { if (doc.dirty && !(await confirmBox('Sair', 'As alterações não salvas serão perdidas.'))) return; doc.dirty = false; await fetch('/api/logout', { method: 'POST' }).catch(() => {}); location.replace('/login'); },
 };
@@ -925,12 +1045,12 @@ function openPicker(asLayer) { const f = $('#file'); f.dataset.layer = asLayer ?
 const MENUS = [
   ['Arquivo', [['new', 'Novo…', 'Alt+N'], ['open', 'Abrir…', 'Ctrl+O'], ['openLayer', 'Inserir imagem como camada…'], '-', ['save', 'Salvar projeto (.lunar)', 'Ctrl+S'], ['export', 'Exportar imagem…', 'Ctrl+Shift+S'], '-', ['sendToMotion', 'Enviar para Movimento…', 'Ctrl+Shift+M'], ['openVideo', 'Abrir vídeo no Movimento…'], '-', ['admin', 'Administração', '', 'admin'], ['logout', 'Sair da conta']]],
   ['Editar', [['undo', 'Desfazer', 'Ctrl+Z'], ['redo', 'Refazer', 'Ctrl+Shift+Z'], '-', ['cut', 'Recortar', 'Ctrl+X'], ['copy', 'Copiar', 'Ctrl+C'], ['copyMerged', 'Copiar mesclado', 'Ctrl+Shift+C'], ['paste', 'Colar', 'Ctrl+V'], '-', ['fill', 'Preencher…', 'Shift+F5'], ['strokeSel', 'Contornar seleção…'], ['clear', 'Apagar', 'Delete'], '-', ['transform', 'Transformação livre', 'Ctrl+T'], '-', ['shortcuts', 'Atalhos de teclado']]],
-  ['Imagem', [['>', 'Ajustes', [['adj_brightness', 'Brilho e contraste…'], ['adj_levels', 'Níveis…', 'Ctrl+L'], ['adj_curves', 'Curvas…', 'Ctrl+M'], ['adj_exposure', 'Exposição…'], '-', ['adj_vibrance', 'Vibração…'], ['adj_hueSat', 'Matiz e saturação…', 'Ctrl+U'], ['adj_balance', 'Equilíbrio de cores…', 'Ctrl+B'], ['adj_bw', 'Preto e branco', 'Ctrl+Shift+U'], ['adj_sepia', 'Sépia…'], '-', ['adj_invert', 'Inverter', 'Ctrl+I'], ['adj_posterize', 'Posterizar…'], ['adj_threshold', 'Limiar…']]],
+  ['Imagem', [['>', 'Ajustes', [['adj_brightness', 'Brilho e contraste…'], ['adj_levels', 'Níveis…', 'Ctrl+L'], ['adj_curves', 'Curvas…', 'Ctrl+M'], ['adj_exposure', 'Exposição…'], '-', ['adj_vibrance', 'Vibração…'], ['adj_hueSat', 'Matiz e saturação…', 'Ctrl+U'], ['adj_balance', 'Equilíbrio de cores…', 'Ctrl+B'], ['adj_bw', 'Preto e branco', 'Ctrl+Shift+U'], ['adj_sepia', 'Sépia…'], '-', ['adj_invert', 'Inverter', 'Ctrl+I'], ['adj_posterize', 'Posterizar…'], ['adj_threshold', 'Limiar…'], ['adj_gmap', 'Mapa de degradê (principal → secundária)']]],
     '-', ['imageSize', 'Tamanho da imagem…', 'Ctrl+Alt+I'], ['canvasSize', 'Tamanho da tela…', 'Ctrl+Alt+C'], '-', ['rotCW', 'Girar 90° horário'], ['rotCCW', 'Girar 90° anti-horário'], ['rot180', 'Girar 180°'], ['flipCH', 'Espelhar tela na horizontal'], ['flipCV', 'Espelhar tela na vertical'], '-', ['cropSel', 'Cortar na seleção'], ['trim', 'Aparar transparência']]],
-  ['Camada', [['newLayer', 'Nova camada', 'Ctrl+Shift+N'], ['dupLayer', 'Camada via cópia', 'Ctrl+J'], ['cutLayer', 'Camada via recorte', 'Ctrl+Shift+J'], ['delLayer', 'Excluir camada'], '-', ['addMask', 'Adicionar máscara (revela seleção)'], ['addMaskHide', 'Adicionar máscara (oculta seleção)'], ['invertMask', 'Inverter máscara'], ['applyMask', 'Aplicar máscara'], ['delMask', 'Excluir máscara'], '-', ['styles', 'Estilos de camada…'], ['rasterize', 'Rasterizar texto'], ['flipLH', 'Espelhar camada na horizontal'], ['flipLV', 'Espelhar camada na vertical'], '-', ['layerUp', 'Subir', 'Ctrl+]'], ['layerDown', 'Descer', 'Ctrl+['], ['mergeDown', 'Mesclar abaixo', 'Ctrl+E'], ['mergeVisible', 'Mesclar visíveis', 'Ctrl+Shift+E'], ['flatten', 'Achatar imagem']]],
+  ['Camada', [['newLayer', 'Nova camada', 'Ctrl+Shift+N'], ['dupLayer', 'Camada via cópia', 'Ctrl+J'], ['cutLayer', 'Camada via recorte', 'Ctrl+Shift+J'], ['delLayer', 'Excluir camada'], '-', ['addMask', 'Adicionar máscara (revela seleção)'], ['addMaskHide', 'Adicionar máscara (oculta seleção)'], ['invertMask', 'Inverter máscara'], ['applyMask', 'Aplicar máscara'], ['delMask', 'Excluir máscara'], '-', ['styles', 'Estilos de camada…'], ['lockAlpha', 'Travar pixels transparentes', '/'], ['rasterize', 'Rasterizar texto'], ['flipLH', 'Espelhar camada na horizontal'], ['flipLV', 'Espelhar camada na vertical'], '-', ['layerUp', 'Subir', 'Ctrl+]'], ['layerDown', 'Descer', 'Ctrl+['], ['mergeDown', 'Mesclar abaixo', 'Ctrl+E'], ['mergeVisible', 'Mesclar visíveis', 'Ctrl+Shift+E'], ['flatten', 'Achatar imagem']]],
   ['Selecionar', [['selAll', 'Tudo', 'Ctrl+A'], ['deselect', 'Desmarcar', 'Ctrl+D'], ['reselect', 'Reselecionar', 'Ctrl+Shift+D'], ['inverse', 'Inverter', 'Ctrl+Shift+I'], '-', ['feather', 'Suavizar…', 'Shift+F6'], ['expand', 'Expandir…'], ['contract', 'Contrair…'], '-', ['selAlpha', 'Carregar transparência da camada']]],
-  ['Filtro', [['flt_gauss', 'Desfoque gaussiano…'], ['flt_unsharp', 'Máscara de nitidez…'], ['flt_sharpen', 'Tornar nítido'], '-', ['flt_noise', 'Adicionar ruído…'], ['flt_pixelate', 'Mosaico…'], ['flt_emboss', 'Relevo'], ['flt_edges', 'Detectar bordas'], ['flt_vignette', 'Vinheta…']]],
-  ['Exibir', [['zoomIn', 'Aumentar zoom', 'Ctrl+='], ['zoomOut', 'Reduzir zoom', 'Ctrl+-'], ['fit', 'Ajustar à tela', 'Ctrl+0'], ['actual', 'Pixels reais (100%)', 'Ctrl+1'], '-', ['grid', 'Grade de pixels']]],
+  ['Filtro', [['flt_gauss', 'Desfoque gaussiano…'], ['flt_unsharp', 'Máscara de nitidez…'], ['flt_sharpen', 'Tornar nítido'], '-', ['flt_noise', 'Adicionar ruído…'], ['flt_pixelate', 'Mosaico…'], ['flt_emboss', 'Relevo'], ['flt_edges', 'Detectar bordas'], ['flt_vignette', 'Vinheta…'], '-', ['flt_motion', 'Desfoque de movimento…'], ['flt_median', 'Reduzir ruído (mediana)…'], ['flt_chroma', 'Aberração cromática…'], ['flt_clouds', 'Renderizar nuvens…']]],
+  ['Exibir', [['zoomIn', 'Aumentar zoom', 'Ctrl+='], ['zoomOut', 'Reduzir zoom', 'Ctrl+-'], ['fit', 'Ajustar à tela', 'Ctrl+0'], ['actual', 'Pixels reais (100%)', 'Ctrl+1'], '-', ['rulers', 'Réguas', 'Ctrl+R'], ['snap', 'Encaixar em guias e bordas'], ['newGuide', 'Nova guia…'], ['clearGuides', 'Limpar guias'], ['grid', 'Grade de pixels'], '-', ['theme', 'Alternar tema claro / escuro']]],
   ['IA', [['ai', 'Abrir assistente', 'Ctrl+Shift+A']]],
 ];
 let me = { role: 'user' };
@@ -965,7 +1085,7 @@ const KEYS = {
   'ctrl+a': 'selAll', 'ctrl+d': 'deselect', 'ctrl+shift+d': 'reselect', 'ctrl+shift+i': 'inverse', 'shift+f6': 'feather', 'shift+f5': 'fill',
   'ctrl+l': 'adj_levels', 'ctrl+m': 'adj_curves', 'ctrl+u': 'adj_hueSat', 'ctrl+b': 'adj_balance', 'ctrl+i': 'adj_invert', 'ctrl+shift+u': 'adj_bw',
   'ctrl+alt+i': 'imageSize', 'ctrl+alt+c': 'canvasSize',
-  'ctrl+0': 'fit', 'ctrl+1': 'actual', 'ctrl+=': 'zoomIn', 'ctrl++': 'zoomIn', 'ctrl+-': 'zoomOut', 'ctrl+shift+a': 'ai', 'ctrl+shift+m': 'sendToMotion',
+  'ctrl+0': 'fit', 'ctrl+1': 'actual', 'ctrl+=': 'zoomIn', 'ctrl++': 'zoomIn', 'ctrl+-': 'zoomOut', 'ctrl+shift+a': 'ai', 'ctrl+shift+m': 'sendToMotion', 'ctrl+r': 'rulers', '/': 'lockAlpha', 'shift+/': 'lockAlpha',
   'delete': 'clear', 'backspace': 'clear', 'alt+delete': 'fillFg', 'alt+backspace': 'fillFg', 'ctrl+delete': 'fillBg', 'ctrl+backspace': 'fillBg',
   d: 'resetColors', x: 'swap',
 };
@@ -1009,10 +1129,10 @@ function bindKeys() {
 
 export function initUI(user) {
   me = user || me;
-  buildMenus(); buildTools(); buildColor(); drawSwatches(); buildHisto(); buildLayers(); bindOptions(); bindKeys();
-  $('#docname').innerHTML = `<span id="dn"></span>${me.username ? `<span>· ${esc(me.username)}</span>` : ''}`;
+  try { const th = localStorage.getItem('lunar-theme'); if (th) document.documentElement.dataset.theme = th; } catch { /* storage off */ }
+  buildMenus(); buildTools(); buildColor(); drawSwatches(); buildHisto(); buildNav(); buildLayers(); bindOptions(); bindKeys(); bindDocks(); bindTabs();
+  $('#docname').innerHTML = me.username ? `<span>${esc(me.username)}</span>` : '';
   $('#p-history').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) { A.cancelInteractions(); A.commitText(); D.goto(+b.dataset.h); A.refresh(); } });
-  $('#p-histo').closest('details').addEventListener('toggle', scheduleHisto);
   $('#file').addEventListener('change', e => { const f = e.target.files[0]; openFile(f, !!e.target.dataset.layer); e.target.value = ''; });
   const vp = A.vp;
   vp.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); vp.classList.add('over'); } });
@@ -1032,7 +1152,7 @@ export function initUI(user) {
     if (a === 'video') { welcome(false); cmd('openVideo'); }
     if (a === 'close') welcome(false);
   });
-  addEventListener('beforeunload', e => { if (doc.dirty) { e.preventDefault(); e.returnValue = ''; } });
-  Object.assign(A.hooks, { panels, options, status, histogram: scheduleHisto });
+  addEventListener('beforeunload', e => { if (anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
+  Object.assign(A.hooks, { panels, options, status, histogram: scheduleHisto, nav: drawNav });
   D.history.onChange = () => {};
 }

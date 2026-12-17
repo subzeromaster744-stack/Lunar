@@ -31,9 +31,9 @@ dialog[open]{animation:pop .16s ease-out}
 .wgrid span{color:var(--mute)}
 
 /* motion workspace */
-#mo{display:none;grid-row:2/4;min-height:0;grid-template-rows:auto minmax(0,1fr) minmax(190px,36vh)}
+#mo{display:none;grid-row:2/5;min-height:0;grid-template-rows:auto minmax(0,1fr) minmax(190px,36vh)}
 body.mo #mo{display:grid}
-body.mo #opts,body.mo #main,body.mo #menus{display:none}
+body.mo #opts,body.mo #main,body.mo #menus,body.mo #doctabs{display:none}
 #mo-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;background:var(--pan);border-bottom:1px solid var(--line);flex-wrap:wrap}
 #mo-bar .grp{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .ib{border:1px solid var(--line);background:var(--pan2);border-radius:7px;padding:6px 11px;min-height:34px;font-weight:500}

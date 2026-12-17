@@ -303,3 +303,74 @@ export function histogram(d) {
   }
   return { r, g, b, l };
 }
+
+// ---------- more filters ----------
+
+// Directional blur: averages `dist` px along `angle` degrees.
+export function motionBlur(d, w, h, angle, dist) {
+  const n = Math.max(1, Math.round(dist)), s = d.slice(), a = (angle * Math.PI) / 180, dx = Math.cos(a), dy = Math.sin(a);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let r = 0, g = 0, b = 0, al = 0, c = 0;
+    for (let k = -n; k <= n; k++) {
+      const xx = clamp(Math.round(x + dx * k), 0, w - 1), yy = clamp(Math.round(y + dy * k), 0, h - 1), j = (yy * w + xx) * 4, wa = s[j + 3];
+      r += s[j] * wa; g += s[j + 1] * wa; b += s[j + 2] * wa; al += wa; c++;
+    }
+    const i = (y * w + x) * 4;
+    d[i + 3] = al / c;
+    if (al) { d[i] = r / al; d[i + 1] = g / al; d[i + 2] = b / al; }
+  }
+  return d;
+}
+
+// Median of the 3x3 (r=1) or 5x5 (r=2) neighbourhood per channel: removes speckle noise.
+export function median(d, w, h, r = 1) {
+  const s = d.slice(), buf = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    for (let c = 0; c < 3; c++) {
+      buf.length = 0;
+      for (let ky = -r; ky <= r; ky++) for (let kx = -r; kx <= r; kx++) buf.push(s[(clamp(y + ky, 0, h - 1) * w + clamp(x + kx, 0, w - 1)) * 4 + c]);
+      buf.sort((a, b) => a - b);
+      d[i + c] = buf[buf.length >> 1];
+    }
+  }
+  return d;
+}
+
+// Fractal value noise between two colours (Renderizar nuvens).
+export function clouds(d, w, h, c0, c1, scale = 200, seed = 1) {
+  const hash = (x, y) => { let n = (x * 374761393 + y * 668265263 + seed * 2147483647) | 0; n = (n ^ (n >>> 13)) * 1274126177; return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
+  const sm = t => t * t * (3 - 2 * t);
+  const noise = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = sm(x - xi), yf = sm(y - yi);
+    const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), e = hash(xi + 1, yi + 1);
+    return a + (b - a) * xf + (c - a) * yf + (a - b - c + e) * xf * yf;
+  };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let v = 0, amp = 0.5, f = 1 / Math.max(1, scale);
+    for (let o = 0; o < 5; o++) { v += noise(x * f, y * f) * amp; amp /= 2; f *= 2; }
+    const t = clamp(v / 0.97, 0, 1), i = (y * w + x) * 4;
+    d[i] = c0[0] + (c1[0] - c0[0]) * t; d[i + 1] = c0[1] + (c1[1] - c0[1]) * t; d[i + 2] = c0[2] + (c1[2] - c0[2]) * t; d[i + 3] = 255;
+  }
+  return d;
+}
+
+// Shifts red and blue channels apart horizontally.
+export function chromatic(d, w, h, shift) {
+  const s = d.slice(), n = Math.round(shift);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    d[i] = s[(y * w + clamp(x - n, 0, w - 1)) * 4];
+    d[i + 2] = s[(y * w + clamp(x + n, 0, w - 1)) * 4 + 2];
+  }
+  return d;
+}
+
+// Maps luminosity onto a two-colour ramp (Mapa de degradê).
+export function gradientMap(d, c0, c1) {
+  for (let i = 0; i < d.length; i += 4) {
+    const t = lum(d[i], d[i + 1], d[i + 2]) / 255;
+    d[i] = c0[0] + (c1[0] - c0[0]) * t; d[i + 1] = c0[1] + (c1[1] - c0[1]) * t; d[i + 2] = c0[2] + (c1[2] - c0[2]) * t;
+  }
+  return d;
+}

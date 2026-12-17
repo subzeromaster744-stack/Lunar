@@ -19,6 +19,7 @@ export class Layer {
     this.maskOn = true;
     this.fx = {};          // {shadow, glow, stroke}
     this.text = null;      // text layer settings, null for pixel layers
+    this.lockAlpha = false; // paint only where the layer already has pixels
     this.ver = 0;
   }
   get mx() { return this.mask && ctx(this.mask); }
@@ -39,6 +40,7 @@ export const doc = {
   selSegs: null,        // outline segments for marching ants
   lastSel: null,
   editMask: false,      // painting goes to the active layer's mask
+  guides: { x: [], y: [] },
   dirty: false,
 };
 export const active = () => doc.layers[doc.active];
@@ -128,7 +130,7 @@ function snapLayer(L, prev) {
   const p = prev && prev.find(s => s.id === L.id && s.ver === L.ver && s.w === L.c.width && s.h === L.c.height);
   return {
     id: L.id, ver: L.ver, w: L.c.width, h: L.c.height,
-    name: L.name, visible: L.visible, opacity: L.opacity, blend: L.blend, maskOn: L.maskOn,
+    name: L.name, visible: L.visible, opacity: L.opacity, blend: L.blend, maskOn: L.maskOn, lockAlpha: L.lockAlpha,
     fx: structuredClone(L.fx), text: L.text && { ...L.text },
     data: p ? p.data : L.x.getImageData(0, 0, L.c.width, L.c.height),
     mask: L.mask ? (p && p.mask ? p.mask : ctx(L.mask).getImageData(0, 0, L.mask.width, L.mask.height)) : null,
@@ -165,7 +167,7 @@ export function goto(i) {
   doc.layers = s.layers.map(o => {
     const L = new Layer(o.w, o.h, o.name);
     L.id = o.id; L.ver = o.ver;
-    Object.assign(L, { visible: o.visible, opacity: o.opacity, blend: o.blend, maskOn: o.maskOn, fx: structuredClone(o.fx), text: o.text && { ...o.text } });
+    Object.assign(L, { visible: o.visible, opacity: o.opacity, blend: o.blend, maskOn: o.maskOn, lockAlpha: o.lockAlpha, fx: structuredClone(o.fx), text: o.text && { ...o.text } });
     L.x.putImageData(o.data, 0, 0);
     if (o.mask) { L.mask = mk(o.w, o.h); ctx(L.mask).putImageData(o.mask, 0, 0); }
     return L;

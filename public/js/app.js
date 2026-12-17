@@ -1,7 +1,7 @@
 // View, input and tools.
 import * as D from './doc.js';
 import * as M from './core/mask.js';
-import { clamp, rgbToHex, lum } from './core/pixels.js';
+import { clamp, rgbToHex, lum, unsharpMask } from './core/pixels.js';
 
 const { doc, mk, ctx } = D;
 const $ = s => document.querySelector(s);
@@ -15,13 +15,14 @@ export const S = {
   zoom: 1, ox: 0, oy: 0,
   over: null,          // live preview handed to the compositor
   stroke: null, drag: null, xf: null, crop: null, lasso: null, marq: null, grad: null, edit: null,
-  cloneSrc: null, cloneOff: null, hover: null, space: false, alt: false, ants: 0, grid: true,
+  cloneSrc: null, cloneOff: null, hover: null, space: false, alt: false, ants: 0, grid: true, rulers: true, snap: true,
   o: {
     brush: { size: 30, hard: 80, op: 100, flow: 100, spacing: 12 },
     pencil: { size: 1, op: 100 },
     eraser: { size: 40, hard: 70, op: 100, flow: 100, spacing: 12 },
     clone: { size: 60, hard: 60, op: 100, flow: 100, spacing: 10, all: false },
     dodge: { size: 70, hard: 30, exposure: 30, kind: 'dodge', spacing: 12 },
+    retouch: { size: 50, hard: 40, strength: 50, kind: 'smudge' },
     fill: { tol: 32, contig: true, all: false, op: 100 },
     grad: { type: 'linear', kind: 'fgbg', op: 100, rev: false },
     marquee: { shape: 'rect', mode: 'new', feather: 0, ratio: 'free' },
@@ -34,7 +35,7 @@ export const S = {
     move: { auto: false },
   },
 };
-export const hooks = { panels() {}, options() {}, status() {}, histogram() {} };
+export const hooks = { panels() {}, options() {}, status() {}, histogram() {}, nav() {} };
 export const fgHex = () => rgbToHex(...S.fg);
 export const bgHex = () => rgbToHex(...S.bg);
 
@@ -56,6 +57,7 @@ function renderNow() {
   D.composite(view, S.over);
   drawOverlay();
   hooks.histogram();
+  hooks.nav();
 }
 export function refresh() { requestRender(); hooks.panels(); }
 
@@ -69,8 +71,10 @@ export function placeBoard() {
   const w = Math.round(vp.clientWidth * dpr), h = Math.round(vp.clientHeight * dpr);
   if (ov.width !== w || ov.height !== h) { ov.width = w; ov.height = h; }
   if (S.edit) placeText();
+  drawRulers();
   hooks.status();
   drawOverlay();
+  hooks.nav();
 }
 export function fit() {
   const pad = 40, w = vp.clientWidth - pad * 2, h = vp.clientHeight - pad * 2 - 24;
@@ -155,7 +159,8 @@ export function drawOverlay() {
     x.strokeStyle = 'rgba(71,214,182,.8)'; x.setLineDash([3, 3]); x.strokeRect(p.x - 4, p.y - 4, b.w * z + 8, b.h * z + 8); x.setLineDash([]);
   }
   const t = effectiveTool();
-  if (S.hover && ['brush', 'eraser', 'clone', 'dodge', 'pencil'].includes(t) && !S.xf) {
+  drawGuides(x);
+  if (S.hover && ['brush', 'eraser', 'clone', 'dodge', 'pencil', 'retouch'].includes(t) && !S.xf) {
     const q = toScr(S.hover), r = Math.max(1.5, (S.o[t].size * z) / 2);
     x.lineWidth = 1;
     x.beginPath(); x.arc(q.x, q.y, r + 1, 0, 7); x.strokeStyle = 'rgba(0,0,0,.7)'; x.stroke();
@@ -284,7 +289,7 @@ function beginStroke(p, e, t) {
   if (tg.toMask) {
     const hide = t === 'eraser' ? false : lum(...S.fg) < 128;
     rgb = '255,255,255'; mode = hide ? 'destination-out' : 'source-over';
-  } else if (t === 'eraser') mode = 'destination-out';
+  } else if (t === 'eraser') { if (tg.L.lockAlpha) rgb = S.bg.join(','); else mode = 'destination-out'; }
   if (t === 'dodge') { rgb = '128,128,128'; mode = o.kind === 'dodge' ? 'screen' : 'multiply'; op = o.exposure / 100; }
   if (t === 'clone') {
     if (!S.cloneSrc) { toast('Segure Alt e clique para escolher a origem do carimbo'); return; }
@@ -292,7 +297,7 @@ function beginStroke(p, e, t) {
   }
   const buf = mk(doc.w, doc.h);
   S.stroke = {
-    ...tg, t, buf, bx: buf.getContext('2d'), mode, op, rgb, alphaLock: t === 'dodge' && !tg.toMask,
+    ...tg, t, buf, bx: buf.getContext('2d'), mode, op, rgb, alphaLock: (t === 'dodge' || tg.L.lockAlpha) && !tg.toMask,
     size: o.size, hard: o.hard ?? 100, flow: (o.flow ?? 100) / 100, spacing: (o.spacing ?? 10) / 100,
     last: p, carry: 0, pen: e.pointerType === 'pen',
     src: t === 'clone' ? (o.all ? D.flattened() : D.copyCanvas(tg.L.c)) : null,
@@ -622,7 +627,7 @@ function beginGradient(p) {
   if (!tg) return;
   const buf = mk(doc.w, doc.h), o = S.o.grad;
   // on a mask the gradient replaces what was there (only when nothing is selected)
-  S.stroke = { ...tg, t: 'grad', buf, bx: buf.getContext('2d'), mode: tg.toMask && !doc.sel ? 'copy' : 'source-over', op: o.op / 100 };
+  S.stroke = { ...tg, t: 'grad', buf, bx: buf.getContext('2d'), mode: tg.toMask && !doc.sel ? 'copy' : 'source-over', op: o.op / 100, alphaLock: tg.L.lockAlpha && !tg.toMask };
   S.grad = { a: p, b: p };
 }
 function gradientTo(p, e) {
@@ -670,6 +675,7 @@ ov.addEventListener('pointerdown', e => {
   if (t === 'hand') { S.drag = { kind: 'pan', cx: e.clientX, cy: e.clientY, ox: S.ox, oy: S.oy }; ov.style.cursor = 'grabbing'; return; }
   if (t === 'zoom') { const r = vp.getBoundingClientRect(); (e.altKey ? zoomOut : zoomIn)(e.clientX - r.left, e.clientY - r.top); return; }
   if (!doc.layers.length) return;
+  if (t === 'move' && !S.xf) { const g = guideAt(p); if (g) { S.drag = { kind: 'guide', ...g }; return; } }
   if (S.xf) {
     const h = hitBox(S.xf.box, p, true);
     if (h) S.drag = { kind: 'xf', h, b0: { ...S.xf.box }, p0: p };
@@ -683,7 +689,8 @@ ov.addEventListener('pointerdown', e => {
       return beginStroke(p, e, t);
     case 'pick': return sampleColor(p, e.altKey && S.tool === 'pick');
     case 'move': return beginMove(p, e);
-    case 'marquee': S.marq = { a: p, b: p, shape: S.o.marquee.shape, mode: selMode(e, S.o.marquee.mode) }; return;
+    case 'marquee': { const q = snapP(p); S.marq = { a: q, b: q, shape: S.o.marquee.shape, mode: selMode(e, S.o.marquee.mode) }; return; }
+    case 'retouch': return beginRetouch(p);
     case 'lasso': {
       const o = S.o.lasso;
       if (o.poly) {
@@ -720,13 +727,14 @@ ov.addEventListener('pointerdown', e => {
       return refresh();
     }
     case 'grad': return beginGradient(p);
-    case 'shape': return beginShape(p);
+    case 'shape': return beginShape(snapP(p));
     case 'text': e.preventDefault(); return beginText(p); // keep focus in the text box
     case 'crop': {
       const h = S.crop && hitBox(S.crop, p, false);
       if (h) { S.drag = { kind: 'crop', h, b0: { ...S.crop }, p0: p }; return; }
-      S.crop = { cx: p.x, cy: p.y, w: 0, h: 0, a: 0 };
-      S.drag = { kind: 'crop', h: 'se', b0: { cx: p.x, cy: p.y, w: 0, h: 0, a: 0 }, p0: p };
+      const q = snapP(p);
+      S.crop = { cx: q.x, cy: q.y, w: 0, h: 0, a: 0 };
+      S.drag = { kind: 'crop', h: 'se', b0: { cx: q.x, cy: q.y, w: 0, h: 0, a: 0 }, p0: q };
       hooks.options();
       return;
     }
@@ -744,7 +752,7 @@ ov.addEventListener('pointermove', e => {
   }
   if (S.grad) { gradientTo(p, e); return; }
   if (S.marq) {
-    let b = p;
+    let b = snapP(p);
     const a = S.marq.a, o = S.o.marquee;
     const ratio = o.ratio !== 'free' ? +o.ratio : e.shiftKey && S.marq.mode === 'new' ? 1 : 0;
     if (ratio) { const w = b.x - a.x, h = Math.sign(b.y - a.y || 1) * Math.abs(w) / ratio; b = { x: b.x, y: a.y + h }; }
@@ -753,19 +761,21 @@ ov.addEventListener('pointermove', e => {
     return;
   }
   if (S.lasso && !S.lasso.poly && e.buttons) { S.lasso.pts.push(p); drawOverlay(); return; }
-  if (!d) { if (S.lasso?.poly || ['brush', 'eraser', 'clone', 'dodge', 'pencil'].includes(effectiveTool())) drawOverlay(); cursorFor(p); return; }
+  if (!d) { if (S.lasso?.poly || ['brush', 'eraser', 'clone', 'dodge', 'pencil', 'retouch'].includes(effectiveTool())) drawOverlay(); cursorFor(p); drawRulers(); return; }
   if (d.kind === 'pan') { S.ox = d.ox + e.clientX - d.cx; S.oy = d.oy + e.clientY - d.cy; placeBoard(); return; }
+  if (d.kind === 'guide') { doc.guides[d.axis][d.i] = Math.round(d.axis === 'x' ? p.x : p.y); drawOverlay(); drawRulers(); return; }
+  if (d.kind === 'retouch') return retouchTo(p);
   if (d.kind === 'move' || d.kind === 'movetext') return moveTo(p, e);
-  if (d.kind === 'shape') return shapeTo(p, e);
+  if (d.kind === 'shape') return shapeTo(snapP(p), e);
   if (d.kind === 'xf') { S.xf.box = dragBox(d, p, e, 0); previewTransform(); hooks.options(); return; }
   if (d.kind === 'crop') {
     const rr = S.o.crop.ratio === 'free' ? 0 : +S.o.crop.ratio;
-    S.crop = dragBox(d, p, e, rr);
+    S.crop = dragBox(d, snapP(p), e, rr);
     drawOverlay();
   }
 });
 
-function finish() {
+function finish(e) {
   const d = S.drag;
   if (S.stroke && !d && S.stroke.t !== 'grad') return endStroke();
   if (S.grad) { S.grad = null; if (S.stroke) endStroke(); return; }
@@ -781,6 +791,8 @@ function finish() {
   if (S.lasso && !S.lasso.poly) return closeLasso();
   if (!d) return;
   if (d.kind === 'pan') { S.drag = null; cursorFor(); return; }
+  if (d.kind === 'guide') { dropGuide(d, e); return; }
+  if (d.kind === 'retouch') { S.drag = null; D.commit({ smudge: 'Borrar', blur: 'Desfocar', sharpen: 'Nitidez' }[S.o.retouch.kind], [d.L]); refresh(); return; }
   if (d.kind === 'move' || d.kind === 'movetext') return endMove();
   if (d.kind === 'shape') return endShape();
   if (d.kind === 'crop') {
@@ -812,9 +824,10 @@ export function cancelInteractions() {
   drawOverlay();
 }
 
-const CURSORS = { move: 'move', hand: 'grab', zoom: 'zoom-in', text: 'text', pick: 'crosshair', marquee: 'crosshair', lasso: 'crosshair', wand: 'crosshair', fill: 'crosshair', grad: 'crosshair', shape: 'crosshair', crop: 'crosshair' };
+const CURSORS = { retouch: 'none', move: 'move', hand: 'grab', zoom: 'zoom-in', text: 'text', pick: 'crosshair', marquee: 'crosshair', lasso: 'crosshair', wand: 'crosshair', fill: 'crosshair', grad: 'crosshair', shape: 'crosshair', crop: 'crosshair' };
 function cursorFor(p) {
   let c = CURSORS[effectiveTool()] || 'none';
+  if (p && S.tool === 'move' && !S.xf && guideAt(p)) c = guideAt(p).axis === 'x' ? 'ew-resize' : 'ns-resize';
   if (S.xf && p) { const h = hitBox(S.xf.box, p, true); c = !h ? 'default' : h === 'move' ? 'move' : h === 'rot' ? 'alias' : 'nwse-resize'; }
   if (S.crop && p && S.tool === 'crop') { const h = hitBox(S.crop, p, false); c = h === 'move' ? 'move' : h ? 'nwse-resize' : 'crosshair'; }
   ov.style.cursor = c;
@@ -839,3 +852,112 @@ vp.addEventListener('wheel', e => {
   else { S.ox -= e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX; S.oy -= e.shiftKey && !e.deltaX ? 0 : e.deltaY; placeBoard(); }
 }, { passive: false });
 new ResizeObserver(() => placeBoard()).observe(vp);
+
+
+// ---------- rulers, guides and snapping ----------
+
+const rx = $('#rul-x'), ry = $('#rul-y');
+export function drawRulers() {
+  if (!S.rulers || !doc.w) return;
+  const dpr = devicePixelRatio || 1, css = getComputedStyle(document.body), mute = css.getPropertyValue('--mute'), acc = '#47d6b6';
+  const z = S.zoom, unit = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000].find(u => u * z >= 60) || 5000;
+  for (const [c, horiz] of [[rx, true], [ry, false]]) {
+    const W = c.clientWidth, H = c.clientHeight;
+    if (!W || !H) continue;
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    const x = c.getContext('2d');
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    x.strokeStyle = mute; x.fillStyle = mute; x.font = '10px Inter,sans-serif'; x.lineWidth = 1;
+    const o = horiz ? S.ox - 18 : S.oy - 18, len = horiz ? W : H;
+    const first = Math.floor(-o / z / unit) * unit;
+    x.beginPath();
+    for (let v = first; (v * z + o) < len; v += unit / 5) {
+      const pos = Math.round(v * z + o) + 0.5, major = Math.abs(v / unit - Math.round(v / unit)) < 1e-6, tick = major ? 18 : 5;
+      if (horiz) { x.moveTo(pos, 18 - tick); x.lineTo(pos, 18); } else { x.moveTo(18 - tick, pos); x.lineTo(18, pos); }
+      if (major) {
+        if (horiz) x.fillText(Math.round(v), pos + 3, 9);
+        else { x.save(); x.translate(9, pos + 3); x.rotate(-Math.PI / 2); x.fillText(Math.round(v), 0, 0); x.restore(); }
+      }
+    }
+    x.stroke();
+    if (S.hover) {
+      const pos = Math.round((horiz ? S.hover.x : S.hover.y) * z + o) + 0.5;
+      x.strokeStyle = acc; x.beginPath(); horiz ? (x.moveTo(pos, 0), x.lineTo(pos, 18)) : (x.moveTo(0, pos), x.lineTo(18, pos)); x.stroke();
+    }
+  }
+}
+function drawGuides(x) {
+  const g = doc.guides;
+  if (!g || (!g.x.length && !g.y.length)) return;
+  const r = vp.getBoundingClientRect();
+  x.strokeStyle = '#2fd3ff'; x.lineWidth = 1;
+  x.beginPath();
+  for (const gx of g.x) { const sx = Math.round(S.ox + gx * S.zoom) + 0.5; x.moveTo(sx, 0); x.lineTo(sx, r.height); }
+  for (const gy of g.y) { const sy = Math.round(S.oy + gy * S.zoom) + 0.5; x.moveTo(0, sy); x.lineTo(r.width, sy); }
+  x.stroke();
+}
+function guideAt(p) {
+  const tol = 4 / S.zoom, g = doc.guides;
+  let i = g.x.findIndex(v => Math.abs(v - p.x) < tol);
+  if (i >= 0) return { axis: 'x', i };
+  i = g.y.findIndex(v => Math.abs(v - p.y) < tol);
+  return i >= 0 ? { axis: 'y', i } : null;
+}
+function dropGuide(d, e) {
+  S.drag = null;
+  const r = vp.getBoundingClientRect();
+  // dropped back on a ruler or outside the viewport: remove it
+  if (e.clientX - r.left < 18 || e.clientY - r.top < 18 || e.clientX > r.right || e.clientY > r.bottom) doc.guides[d.axis].splice(d.i, 1);
+  drawOverlay();
+}
+for (const [c, axis] of [[rx, 'y'], [ry, 'x']]) {
+  c.addEventListener('pointerdown', e => {
+    if (!doc.w) return;
+    const p = toDoc(e);
+    doc.guides[axis].push(Math.round(axis === 'x' ? p.x : p.y));
+    S.drag = { kind: 'guide', axis, i: doc.guides[axis].length - 1 };
+    ov.setPointerCapture(e.pointerId);
+  });
+}
+// Pull a point onto guides, canvas edges and centre when close enough.
+export function snapP(p) {
+  if (!S.snap) return p;
+  const tol = 7 / S.zoom, xs = [0, doc.w / 2, doc.w, ...doc.guides.x], ys = [0, doc.h / 2, doc.h, ...doc.guides.y];
+  const near = (v, list) => { let best = v, d = tol; for (const t of list) if (Math.abs(t - v) < d) { d = Math.abs(t - v); best = t; } return best; };
+  return { x: near(p.x, xs), y: near(p.y, ys) };
+}
+export function addGuide(axis, v) { doc.guides[axis].push(v); drawOverlay(); }
+export function clearGuides() { doc.guides = { x: [], y: [] }; drawOverlay(); }
+
+// ---------- retouch tool: smudge, blur, sharpen ----------
+
+function beginRetouch(p) {
+  const L = D.active();
+  if (!L || !L.visible) return toast('Escolha uma camada visível');
+  if (doc.editMask && L.mask) return toast('Dedo e desfocar funcionam só nos pixels, não na máscara');
+  if (L.text) { L.text = null; toast('Camada de texto convertida em pixels'); }
+  S.drag = { kind: 'retouch', L, last: p, carry: 0 };
+}
+function retouchTo(p) {
+  const d = S.drag, o = S.o.retouch, step = Math.max(1, o.size * 0.15), dx = p.x - d.last.x, dy = p.y - d.last.y, dist = Math.hypot(dx, dy);
+  let t = step - d.carry, prev = d.last;
+  while (t <= dist) { const q = { x: d.last.x + (dx * t) / dist, y: d.last.y + (dy * t) / dist }; retouchDab(d.L, prev, q); prev = q; t += step; }
+  d.carry = dist - (t - step);
+  d.last = prev;
+  requestRender();
+}
+function retouchDab(L, from, to) {
+  const o = S.o.retouch, n = Math.max(2, Math.ceil(o.size)), piece = mk(n, n), px = piece.getContext('2d', { willReadFrequently: true });
+  const sx = Math.round(to.x - n / 2), sy = Math.round(to.y - n / 2);
+  if (o.kind === 'smudge') px.drawImage(L.c, -Math.round(from.x - n / 2), -Math.round(from.y - n / 2));
+  else if (o.kind === 'blur') { px.filter = `blur(${Math.max(1, n / 10)}px)`; px.drawImage(L.c, -sx, -sy); px.filter = 'none'; }
+  else { px.drawImage(L.c, -sx, -sy); const id = px.getImageData(0, 0, n, n); unsharpMask(id.data, n, n, 80, 1.2, 0); px.putImageData(id, 0, 0); }
+  px.globalCompositeOperation = 'destination-in';
+  px.drawImage(dab(o.size, o.hard, '255,255,255'), (n - Math.ceil(o.size) - 2) / 2, (n - Math.ceil(o.size) - 2) / 2);
+  if (doc.selCanvas) px.drawImage(doc.selCanvas, -sx, -sy);
+  L.x.save();
+  L.x.globalAlpha = o.strength / 100;
+  if (L.lockAlpha) L.x.globalCompositeOperation = 'source-atop';
+  L.x.drawImage(piece, sx, sy);
+  L.x.restore();
+}

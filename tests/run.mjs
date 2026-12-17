@@ -101,4 +101,24 @@ t('timecode round trip', () => {
   assert.equal(K.parseTime('2.5', 30), 2.5);
   assert.equal(K.parseTime('x', 30), null);
 });
+t('median removes a single hot pixel', () => {
+  const d = img(3, 3, (x, y) => (x === 1 && y === 1 ? [255, 255, 255, 255] : [10, 10, 10, 255]));
+  P.median(d, 3, 3, 1); assert.equal(d[(4) * 4], 10);
+});
+t('motion blur keeps a flat image flat', () => {
+  const d = img(5, 5, () => [80, 90, 100, 255]); P.motionBlur(d, 5, 5, 30, 3);
+  assert.deepEqual([...d.slice(48, 52)], [80, 90, 100, 255]);
+});
+t('gradient map and clouds stay within the two colours', () => {
+  const d = new Uint8ClampedArray([0, 0, 0, 255, 255, 255, 255, 255]);
+  P.gradientMap(d, [10, 20, 30], [200, 100, 0]);
+  assert.deepEqual([...d], [10, 20, 30, 255, 200, 100, 0, 255]);
+  const c = new Uint8ClampedArray(16 * 16 * 4); P.clouds(c, 16, 16, [0, 0, 0], [100, 100, 100], 8, 3);
+  for (let i = 0; i < c.length; i += 4) assert.ok(c[i] <= 100 && c[i + 3] === 255);
+});
+t('chromatic shifts red and blue opposite ways', () => {
+  const d = img(3, 1, (x) => (x === 1 ? [255, 0, 255, 255] : [0, 0, 0, 255]));
+  P.chromatic(d, 3, 1, 1);
+  assert.equal(d[8], 255); assert.equal(d[2], 255); assert.equal(d[4], 0);
+});
 console.log(`\n${n} testes passaram`);

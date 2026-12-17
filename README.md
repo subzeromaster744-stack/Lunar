@@ -11,6 +11,9 @@ Editor de imagens em camadas que roda no navegador, publicado como Worker no Clo
 - **Transformar:** transformação livre (escala, rotação e espelhamento). Corte com proporções fixas. Tamanho da imagem, tamanho da tela com âncora, girar e espelhar.
 - **Ajustes:** brilho e contraste, níveis, curvas, exposição, vibração, matiz e saturação (com colorir), equilíbrio de cores, preto e branco, sépia, inverter, posterizar e limiar.
 - **Filtros:** desfoque gaussiano, máscara de nitidez, ruído, mosaico, relevo, detectar bordas e vinheta.
+- **Interface:** tema escuro compacto (o claro fica em Exibir), abas de documentos, réguas e guias com encaixe, painéis em abas e painel Navegador.
+- **Retoque:** dedo, desfocar e nitidez com pincel. Também há travar pixels transparentes, ativado com a tecla /.
+- **Mais filtros:** desfoque de movimento, reduzir ruído (mediana), aberração cromática, renderizar nuvens e mapa de degradê.
 - **Histórico:** até 40 passos, com painel para voltar a qualquer ponto. Há também histograma e conta-gotas com média.
 - **Arquivos:** abre imagens, inclusive arrastando e colando. Salva o projeto em `.lunar`, mantendo camadas, máscaras e texto, e exporta PNG, JPEG ou WebP.
 - **Assistente de IA:** Claude ou ChatGPT. A pergunta segue com uma cópia reduzida da imagem. Quando a IA sugere ajustes, um botão aplica tudo na camada ou numa camada nova, e Ctrl+Z desfaz.

@@ -23,11 +23,13 @@
 </header>
 
 <div id="opts" role="toolbar" aria-label="Opções da ferramenta"></div>
+<div id="doctabs" role="tablist" aria-label="Documentos abertos"></div>
 <main id="main">
   <nav id="tools" aria-label="Ferramentas"></nav>
   <section id="vp" aria-label="Área de trabalho">
     <div id="board"><canvas id="view"></canvas></div>
     <canvas id="ov"></canvas>
+    <canvas id="rul-x" aria-label="Régua horizontal: arraste para criar uma guia"></canvas><canvas id="rul-y" aria-label="Régua vertical: arraste para criar uma guia"></canvas><div id="rul-c"></div>
     <textarea id="txt" spellcheck="false" aria-label="Editar texto"></textarea>
     <div id="drop">Solte imagens ou vídeos aqui</div>
     <div id="welcome" hidden>
@@ -46,12 +48,15 @@
     <div id="status"><span id="st-zoom">100%</span><span id="st-size"></span><span id="st-pos"></span><span id="st-rgb"></span><span id="st-hint"></span></div>
   </section>
   <aside id="side">
+    <section class="dock" data-dock="a">
+      <div class="tabs" role="tablist"><button data-pane="p-color">Cor</button><button data-pane="p-nav">Navegador</button><button data-pane="p-histo">Histograma</button></div>
+      <div class="pane" id="p-color"></div><div class="pane" id="p-nav" hidden></div><div class="pane" id="p-histo" hidden></div>
+    </section>
+    <section class="dock grow" data-dock="b">
+      <div class="tabs" role="tablist"><button data-pane="p-layers">Camadas</button><button data-pane="p-history">Histórico</button><button data-pane="p-ai">Assistente IA</button></div>
+      <div class="pane" id="p-layers"></div><div class="pane" id="p-history" hidden></div><div class="pane" id="p-ai" hidden></div>
+    </section>
     <div class="sendbar"><button class="btn pri" data-c="sendToMotion">Enviar para Movimento ›</button></div>
-    <details class="pn" open><summary>Assistente de IA</summary><div id="p-ai"></div></details>
-    <details class="pn" open><summary>Cor</summary><div id="p-color"></div></details>
-    <details class="pn"><summary>Histograma</summary><div id="p-histo"></div></details>
-    <details class="pn" open><summary>Camadas</summary><div id="p-layers"></div></details>
-    <details class="pn" open><summary>Histórico</summary><div id="p-history"></div></details>
   </aside>
 </main>
 
