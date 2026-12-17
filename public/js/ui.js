@@ -575,7 +575,7 @@ function curvesDialog() {
     for (let i = 1; i < 4; i++) { x.moveTo((W * i) / 4, 0); x.lineTo((W * i) / 4, W); x.moveTo(0, (W * i) / 4); x.lineTo(W, (W * i) / 4); }
     x.moveTo(0, W); x.lineTo(W, 0); x.stroke();
     const lut = P.curveLUT(pts[ch]);
-    x.strokeStyle = { rgb: '#e9dcae', r: '#ff4d4d', g: '#4dd36a', b: '#4d8bff' }[ch]; x.lineWidth = 2; x.beginPath();
+    x.strokeStyle = { rgb: '#8fd0ff', r: '#ff4d4d', g: '#4dd36a', b: '#4d8bff' }[ch]; x.lineWidth = 2; x.beginPath();
     for (let v = 0; v < 256; v++) { const px = v * k, py = W - lut[v] * k; v ? x.lineTo(px, py) : x.moveTo(px, py); }
     x.stroke();
     for (const [a, b] of pts[ch]) { x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = 1; x.fillRect(a * k - 4, W - b * k - 4, 8, 8); x.strokeRect(a * k - 4, W - b * k - 4, 8, 8); }

@@ -1,6 +1,6 @@
-:root{color-scheme:light dark;--bg:light-dark(#e9ecf1,#111318);--pan:light-dark(#fff,#1a1d24);--ink:light-dark(#12151b,#e6e8ee);--mute:light-dark(#5b6372,#8d95a5);--line:light-dark(#cfd5de,#2a2f3a);--acc:#e9dcae;--acc-grad:linear-gradient(135deg,#fffaf0 0%,#efe2b4 45%,#c9cfe0 100%);--bad:#ff5d5d}
+:root{color-scheme:light dark;--bg:light-dark(#e3eaf6,#0d1122);--pan:light-dark(#fff,#151a2e);--ink:light-dark(#0e1530,#e4ecff);--mute:light-dark(#4d5a78,#93a1c4);--line:light-dark(#c6d1e4,#2a3354);--acc:#8fd0ff;--acc-grad:linear-gradient(135deg,#e6f7ff 0%,#7cc8ff 45%,#4a8dff 100%);--bad:#ff5d5d}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:grid;place-items:center;padding:16px}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 70% 20%,#4a8dff33,transparent 45%),radial-gradient(1px 1px at 20% 30%,#fff9,transparent),radial-gradient(1px 1px at 80% 70%,#fff7,transparent),radial-gradient(1.5px 1.5px at 55% 85%,#fff8,transparent),radial-gradient(1px 1px at 35% 65%,#fff6,transparent),var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:grid;place-items:center;padding:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .card{width:min(100%,400px);background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:28px}
 .brand{display:flex;align-items:center;gap:10px;font:600 28px/1 "Inter Tight",Inter,sans-serif;margin-bottom:6px}
@@ -9,7 +9,7 @@ p.sub{color:var(--mute);margin:0 0 22px}
 label{display:grid;gap:6px;margin-bottom:14px;color:var(--mute);font-size:14px}
 input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
 input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-button{width:100%;font:600 16px Inter,sans-serif;border:0;border-radius:8px;padding:12px;min-height:46px;background:var(--acc-grad);color:#221d0c;cursor:pointer}
+button{width:100%;font:600 16px Inter,sans-serif;border:0;border-radius:8px;padding:12px;min-height:46px;background:var(--acc-grad);color:#04122e;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
 .msg{min-height:22px;margin:10px 0 0;font-size:14px;color:var(--bad)}
 .hint{font-size:14px;color:var(--mute);margin-top:16px}
