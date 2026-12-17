@@ -871,12 +871,13 @@ export function drawRulers() {
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     const x = c.getContext('2d');
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-    x.strokeStyle = mute; x.fillStyle = mute; x.font = '10px Inter,sans-serif'; x.lineWidth = 1;
+    const ink = css.getPropertyValue('--ink');
+    x.strokeStyle = mute; x.fillStyle = ink; x.font = '500 10px Inter,sans-serif'; x.lineWidth = 1;
     const o = horiz ? S.ox - 18 : S.oy - 18, len = horiz ? W : H;
     const first = Math.floor(-o / z / unit) * unit;
     x.beginPath();
     for (let v = first; (v * z + o) < len; v += unit / 5) {
-      const pos = Math.round(v * z + o) + 0.5, major = Math.abs(v / unit - Math.round(v / unit)) < 1e-6, tick = major ? 18 : 5;
+      const pos = Math.round(v * z + o) + 0.5, major = Math.abs(v / unit - Math.round(v / unit)) < 1e-6, tick = major ? 18 : 6;
       if (horiz) { x.moveTo(pos, 18 - tick); x.lineTo(pos, 18); } else { x.moveTo(18 - tick, pos); x.lineTo(18, pos); }
       if (major) {
         if (horiz) x.fillText(Math.round(v), pos + 3, 9);

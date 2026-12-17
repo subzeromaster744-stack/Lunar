@@ -158,9 +158,12 @@ dialog canvas.ed{width:100%;aspect-ratio:1;max-width:300px;background:var(--pan2
 }
 
 /* document tabs */
-#doctabs{display:flex;align-items:flex-end;gap:1px;padding:0 6px;background:var(--bg);border-bottom:1px solid var(--line);min-height:30px;overflow-x:auto}
-#doctabs .tab{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 12px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;background:var(--pan);color:var(--mute);white-space:nowrap;max-width:240px}
-#doctabs .tab.on{background:var(--work);color:var(--ink);box-shadow:inset 0 2px 0 var(--acc)}
+#doctabs{display:flex;align-items:flex-end;gap:2px;padding:4px 6px 0;background:var(--bg);border-bottom:1px solid var(--line);height:34px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#doctabs::-webkit-scrollbar{display:none}
+#doctabs .tab{display:flex;align-items:center;gap:8px;height:30px;padding:0 6px 0 12px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;background:var(--pan);color:var(--ink);font-size:13px;line-height:1;white-space:nowrap;max-width:320px;flex:none;cursor:pointer}
+#doctabs .tab:not(.on){color:var(--mute)}
+#doctabs .tab:hover{color:var(--ink)}
+#doctabs .tab.on{background:var(--pan2);color:var(--ink);font-weight:500;box-shadow:inset 0 2px 0 var(--acc)}
 #doctabs .tab span{overflow:hidden;text-overflow:ellipsis}
 #doctabs .tab button{width:20px;height:20px;border-radius:4px;color:var(--mute)}
 #doctabs .tab button:hover{background:var(--pan2);color:var(--ink)}
@@ -169,7 +172,7 @@ dialog canvas.ed{width:100%;aspect-ratio:1;max-width:300px;background:var(--pan2
 body.mo #doctabs{display:none}
 
 /* rulers */
-#rul-x,#rul-y,#rul-c{position:absolute;z-index:4;background:var(--pan)}
+#rul-x,#rul-y,#rul-c{position:absolute;z-index:4;background:var(--pan2)}
 #rul-x{left:18px;top:0;height:18px;width:calc(100% - 18px);cursor:s-resize;border-bottom:1px solid var(--line)}
 #rul-y{left:0;top:18px;width:18px;height:calc(100% - 18px - 25px);cursor:e-resize;border-right:1px solid var(--line)}
 #rul-c{left:0;top:0;width:18px;height:18px;border:solid var(--line);border-width:0 1px 1px 0}
