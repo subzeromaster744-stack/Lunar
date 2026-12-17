@@ -13,12 +13,12 @@
 </head>
 <body>
 <header id="bar">
-  <div id="logo" aria-label="Lunar"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4a12 12 0 1 0 8 19A10 10 0 0 1 20 4z"/></svg>Lunar</div>
+  <div id="logo" aria-label="Lunar" title="Lunar"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4a12 12 0 1 0 8 19A10 10 0 0 1 20 4z"/></svg></div>
+  <nav id="menus" aria-label="Menu principal"></nav>
   <div id="ws-switch" role="tablist" aria-label="Área de trabalho">
     <button data-ws="img" aria-pressed="true" title="Imagem (Alt+1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M15 9.5a1.5 1.5 0 1 1 0-.01"/></svg>Imagem</button>
     <button data-ws="mo" aria-pressed="false" title="Movimento (Alt+2)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/></svg>Movimento</button>
   </div>
-  <nav id="menus" aria-label="Menu principal"></nav>
   <div id="docname"></div>
 </header>
 
@@ -45,18 +45,29 @@
         </div>
       </div>
     </div>
-    <div id="status"><span id="st-zoom">100%</span><span id="st-size"></span><span id="st-pos"></span><span id="st-rgb"></span><span id="st-hint"></span></div>
+    <div id="status"><input id="st-zoomin" aria-label="Zoom em porcentagem"><span id="st-zoom" hidden>100%</span><span id="st-size"></span><span id="st-pos"></span><span id="st-rgb"></span><span id="st-hint"></span></div>
   </section>
+  <nav id="strip" aria-label="Painéis recolhidos">
+    <button data-strip="side" title="Recolher ou expandir painéis" aria-label="Recolher painéis">»</button>
+    <button data-strip="p-history" title="Histórico" aria-label="Histórico"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4M12 8v4l3 2"/></svg></button>
+    <button data-strip="p-nav" title="Navegador" aria-label="Navegador"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM8 9h8v6H8z"/></svg></button>
+    <button data-strip="p-histo" title="Histograma" aria-label="Histograma"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20v-5M9 20V9M13 20v-8M17 20V5M21 20v-6"/></svg></button>
+    <button data-strip="p-ai" title="Assistente de IA" aria-label="Assistente de IA"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg></button>
+    <button data-strip="motion" data-c="sendToMotion" title="Enviar para Movimento" aria-label="Enviar para Movimento"><svg viewBox="0 0 24 24"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/></svg></button>
+  </nav>
   <aside id="side">
     <section class="dock" data-dock="a">
-      <div class="tabs" role="tablist"><button data-pane="p-color">Cor</button><button data-pane="p-nav">Navegador</button><button data-pane="p-histo">Histograma</button></div>
-      <div class="pane" id="p-color"></div><div class="pane" id="p-nav" hidden></div><div class="pane" id="p-histo" hidden></div>
+      <div class="tabs" role="tablist"><button data-pane="p-color">Cor</button><button data-pane="p-swatch">Amostras</button><button data-pane="p-histo">Histograma</button><button class="dmenu" data-dmenu="a" aria-label="Menu do painel">≡</button></div>
+      <div class="pane" id="p-color"></div><div class="pane" id="p-swatch" hidden></div><div class="pane" id="p-histo" hidden></div>
+    </section>
+    <section class="dock" data-dock="c">
+      <div class="tabs" role="tablist"><button data-pane="p-adj">Ajustes</button><button data-pane="p-nav">Navegador</button><button data-pane="p-history">Histórico</button><button class="dmenu" data-dmenu="c" aria-label="Menu do painel">≡</button></div>
+      <div class="pane" id="p-adj"></div><div class="pane" id="p-nav" hidden></div><div class="pane" id="p-history" hidden></div>
     </section>
     <section class="dock grow" data-dock="b">
-      <div class="tabs" role="tablist"><button data-pane="p-layers">Camadas</button><button data-pane="p-history">Histórico</button><button data-pane="p-ai">Assistente IA</button></div>
-      <div class="pane" id="p-layers"></div><div class="pane" id="p-history" hidden></div><div class="pane" id="p-ai" hidden></div>
+      <div class="tabs" role="tablist"><button data-pane="p-layers">Camadas</button><button data-pane="p-ai">Assistente IA</button><button class="dmenu" data-dmenu="b" aria-label="Menu do painel">≡</button></div>
+      <div class="pane" id="p-layers"></div><div class="pane" id="p-ai" hidden></div>
     </section>
-    <div class="sendbar"><button class="btn pri" data-c="sendToMotion">Enviar para Movimento ›</button></div>
   </aside>
 </main>
 

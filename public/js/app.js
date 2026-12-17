@@ -277,6 +277,7 @@ function paintTarget(name) {
   const L = D.active();
   if (!L) return null;
   if (!L.visible) { toast('A camada está oculta'); return null; }
+  if (L.locked) { toast('A camada está travada'); return null; }
   if (L.text && !(doc.editMask && L.mask)) { L.text = null; toast('Camada de texto convertida em pixels'); }
   return { L, toMask: doc.editMask && !!L.mask, name };
 }
@@ -365,6 +366,7 @@ function beginMove(p, e) {
   if (S.o.move.auto || e.ctrlKey || e.metaKey) pickLayerAt(p);
   const L = D.active();
   if (!L) return;
+  if (L.locked) { toast('A camada está travada'); return; }
   if (L.text) { S.drag = { kind: 'movetext', L, p0: p, t0: { x: L.text.x, y: L.text.y } }; return; }
   const float = doc.sel ? D.copyCanvas(L.c) : null, hole = doc.sel ? D.copyCanvas(L.c) : null;
   if (doc.sel) {
@@ -403,6 +405,7 @@ function endMove() {
 export function nudge(dx, dy) {
   if (S.tool !== 'move' || S.drag) return false;
   beginMove({ x: 0, y: 0 }, {});
+  if (!S.drag) return true;
   moveTo({ x: dx, y: dy }, {});
   endMove();
   return true;
@@ -423,6 +426,7 @@ export function beginTransform() {
   commitText();
   const L = D.active();
   if (!L) return;
+  if (L.locked) { toast('A camada está travada'); return; }
   if (L.text) { L.text = null; }
   const float = D.copyCanvas(L.c), hole = D.copyCanvas(L.c);
   if (doc.sel) {
@@ -934,6 +938,7 @@ export function clearGuides() { doc.guides = { x: [], y: [] }; drawOverlay(); }
 function beginRetouch(p) {
   const L = D.active();
   if (!L || !L.visible) return toast('Escolha uma camada visível');
+  if (L.locked) return toast('A camada está travada');
   if (doc.editMask && L.mask) return toast('Dedo e desfocar funcionam só nos pixels, não na máscara');
   if (L.text) { L.text = null; toast('Camada de texto convertida em pixels'); }
   S.drag = { kind: 'retouch', L, last: p, carry: 0 };

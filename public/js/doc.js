@@ -20,6 +20,8 @@ export class Layer {
     this.fx = {};          // {shadow, glow, stroke}
     this.text = null;      // text layer settings, null for pixel layers
     this.lockAlpha = false; // paint only where the layer already has pixels
+    this.locked = false;    // no edits at all
+    this.fill = 1;          // opacity of the pixels only, styles keep layer opacity
     this.ver = 0;
   }
   get mx() { return this.mask && ctx(this.mask); }
@@ -130,7 +132,7 @@ function snapLayer(L, prev) {
   const p = prev && prev.find(s => s.id === L.id && s.ver === L.ver && s.w === L.c.width && s.h === L.c.height);
   return {
     id: L.id, ver: L.ver, w: L.c.width, h: L.c.height,
-    name: L.name, visible: L.visible, opacity: L.opacity, blend: L.blend, maskOn: L.maskOn, lockAlpha: L.lockAlpha,
+    name: L.name, visible: L.visible, opacity: L.opacity, blend: L.blend, maskOn: L.maskOn, lockAlpha: L.lockAlpha, locked: L.locked, fill: L.fill,
     fx: structuredClone(L.fx), text: L.text && { ...L.text },
     data: p ? p.data : L.x.getImageData(0, 0, L.c.width, L.c.height),
     mask: L.mask ? (p && p.mask ? p.mask : ctx(L.mask).getImageData(0, 0, L.mask.width, L.mask.height)) : null,
@@ -167,7 +169,7 @@ export function goto(i) {
   doc.layers = s.layers.map(o => {
     const L = new Layer(o.w, o.h, o.name);
     L.id = o.id; L.ver = o.ver;
-    Object.assign(L, { visible: o.visible, opacity: o.opacity, blend: o.blend, maskOn: o.maskOn, lockAlpha: o.lockAlpha, fx: structuredClone(o.fx), text: o.text && { ...o.text } });
+    Object.assign(L, { visible: o.visible, opacity: o.opacity, blend: o.blend, maskOn: o.maskOn, lockAlpha: o.lockAlpha, locked: o.locked, fill: o.fill ?? 1, fx: structuredClone(o.fx), text: o.text && { ...o.text } });
     L.x.putImageData(o.data, 0, 0);
     if (o.mask) { L.mask = mk(o.w, o.h); ctx(L.mask).putImageData(o.mask, 0, 0); }
     return L;
@@ -243,7 +245,7 @@ export function composite(out, over) {
     if (!L.visible) continue;
     const img = layerImage(L, over);
     if (L.fx.shadow?.on || L.fx.glow?.on || L.fx.stroke?.on) drawEffects(x, img, L);
-    x.globalAlpha = L.opacity;
+    x.globalAlpha = L.opacity * (L.fill ?? 1);
     x.globalCompositeOperation = L.blend;
     x.drawImage(img, 0, 0);
     x.globalAlpha = 1;

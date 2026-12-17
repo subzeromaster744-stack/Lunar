@@ -65,7 +65,8 @@ export const FONTS = ['Inter', 'Montserrat', 'Playfair Display', 'Bebas Neue', '
 
 function options() {
   const t = S.tool, o = $('#opts');
-  let h = `<span class="tn">${toolName(t)}</span>`;
+  const tdef = TOOLS.find(x => x && x[0] === t);
+  let h = `<span class="ticon" title="${toolName(t)}">${svg(tdef[3])}</span><span class="tn">${toolName(t)}</span><span class="sep"></span>`;
   if (S.xf) {
     const b = S.xf.box;
     h = `<span class="tn">Transformação livre</span>
@@ -145,7 +146,8 @@ const SWATCHES = ['#000000', '#404040', '#808080', '#bfbfbf', '#ffffff', '#e5393
 function buildColor() {
   $('#p-color').innerHTML = `<canvas id="sv" width="256" height="140"></canvas><canvas id="hue" width="256" height="14"></canvas>
     <div class="crow"><span class="sw" id="cur-sw"></span><input id="hex" aria-label="Hex" maxlength="7"><input id="cr" type="number" min="0" max="255" aria-label="Vermelho"><input id="cg" type="number" min="0" max="255" aria-label="Verde"><input id="cb" type="number" min="0" max="255" aria-label="Azul"></div>
-    <div id="swatches"></div>`;
+`;
+  $('#p-swatch').innerHTML = '<div id="swatches"></div><p style="color:var(--mute);margin:8px 0 0;font-size:12px">Clique: cor principal · botão direito: cor secundária</p>';
   const sv = $('#sv'), hue = $('#hue');
   const hx = hue.getContext('2d'), g = hx.createLinearGradient(0, 0, 256, 0);
   for (let i = 0; i <= 6; i++) g.addColorStop(i / 6, `hsl(${i * 60},100%,50%)`);
@@ -230,6 +232,41 @@ function drawNav() {
   });
 }
 
+// ---------- adjustments pane ----------
+
+const ADJ_ICONS = [
+  ['adj_brightness', 'Brilho e contraste', 'M12 7a5 5 0 1 0 0 10zM12 7a5 5 0 0 1 0 10M12 2v2M12 20v2M2 12h2M20 12h2'],
+  ['adj_levels', 'Níveis', 'M3 20h18M4 20l4-9 3 5 3-8 3 6 3-3v9'],
+  ['adj_curves', 'Curvas', 'M4 20h16V4H4zM4 20C10 20 9 6 20 4'],
+  ['adj_exposure', 'Exposição', 'M4 4h16v16H4zM4 20 20 4M7 8h4M9 6v4M13 16h4'],
+  ['adj_vibrance', 'Vibração', 'M12 3 21 20H3z'],
+  ['adj_hueSat', 'Matiz e saturação', 'M3 5h18M3 12h18M3 19h18M8 3v4M15 10v4M11 17v4'],
+  ['adj_balance', 'Equilíbrio de cores', 'M12 4v16M5 8h14M5 8l-2 6h4zM19 8l-2 6h4zM8 20h8'],
+  ['adj_bw', 'Preto e branco', 'M4 4h16v16H4zM4 4l16 16'],
+  ['adj_sepia', 'Sépia', 'M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3'],
+  ['adj_invert', 'Inverter', 'M4 4h16v16H4zM12 4v16M14 8h4M14 12h4'],
+  ['adj_posterize', 'Posterizar', 'M4 4h16v16H4zM4 9h16M4 14h16M9 4v16M14 4v16'],
+  ['adj_threshold', 'Limiar', 'M4 4h16v16H4zM12 4c-4 4 4 12 0 16'],
+  ['adj_gmap', 'Mapa de degradê', 'M4 8h16v8H4zM8 8v8M12 8v8M16 8v8'],
+];
+function buildAdj() {
+  $('#p-adj').innerHTML = `<p>Aplicar um ajuste na camada ativa</p><div class="adjgrid">${ADJ_ICONS.map(([c, n, d]) => `<button data-c="${c}" title="${n}" aria-label="${n}">${svg(d)}</button>`).join('')}</div>`;
+}
+function textSize(k) {
+  const L = S.edit?.L || D.active();
+  if (!L?.text) return;
+  L.text.size = Math.max(4, Math.round(L.text.size * k));
+  S.o.text.size = L.text.size;
+  if (S.edit) A.styleText(); else { D.renderText(L); D.commit('Tamanho da fonte', [L]); A.refresh(); }
+  options();
+}
+function showPane(id) {
+  document.body.classList.remove('noside');
+  const dk = $('#' + id).closest('.dock');
+  dk.classList.remove('min');
+  dk.show(id);
+}
+
 // ---------- tabbed docks ----------
 
 function bindDocks() {
@@ -288,7 +325,7 @@ function drawTabs() {
   const box = $('#doctabs');
   box.innerHTML = tabs.map((t, i) => {
     const d = i === cur ? doc : t.doc;
-    return `<div class="tab${i === cur ? ' on' : ''}" role="tab" aria-selected="${i === cur}" data-tab="${i}" title="${esc(d.name)} — ${d.w} × ${d.h}"><span>${esc(d.name)}${d.dirty ? ' •' : ''}</span><button data-close="${i}" aria-label="Fechar ${esc(d.name)}">×</button></div>`;
+    return `<div class="tab${i === cur ? ' on' : ''}" role="tab" aria-selected="${i === cur}" data-tab="${i}" title="${esc(d.name)} — ${d.w} × ${d.h}"><span>${esc(d.name)} @ ${Math.round((i === cur ? S.zoom : t.view.zoom) * 100)}% (RGB/8)${d.dirty ? '*' : ''}</span><button data-close="${i}" aria-label="Fechar ${esc(d.name)}">×</button></div>`;
   }).join('') + '<button class="add" data-c="new" aria-label="Novo documento" title="Novo documento (Alt+N)">＋</button>';
 }
 function bindTabs() {
@@ -323,26 +360,39 @@ const EYE = svg('M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 1 0 6
 const EYEX = svg('M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.7M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7c1.9 0 3.6-.7 5-1.6');
 let dragFrom = -1;
 
+let lyFilter = 'all';
 function buildLayers() {
-  $('#p-layers').innerHTML = `<div class="lyhead"><select id="lblend" aria-label="Modo de mesclagem">${D.BLENDS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
-    <label>Opac.<input id="lop" type="number" min="0" max="100" aria-label="Opacidade da camada"></label></div>
+  $('#p-layers').innerHTML = `
+    <div class="lyrow"><select id="lkind" class="grow" aria-label="Filtrar camadas"><option value="all">Tipo: todas</option><option value="pixel">Pixels</option><option value="text">Texto</option><option value="mask">Com máscara</option><option value="fx">Com estilos</option><option value="vis">Visíveis</option></select></div>
+    <div class="lyrow"><select id="lblend" class="grow" aria-label="Modo de mesclagem">${D.BLENDS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
+      Opacidade:<input id="lop" type="number" min="0" max="100" aria-label="Opacidade da camada"></div>
+    <div class="lyrow">Travar:
+      <button class="lkb" id="lk-alpha" title="Travar pixels transparentes (/)" aria-label="Travar pixels transparentes">${svg('M4 4h7v7H4zM13 13h7v7h-7z')}</button>
+      <button class="lkb" id="lk-all" title="Travar tudo" aria-label="Travar tudo">${svg('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z')}</button>
+      <span class="grow"></span>Preench.:<input id="lfill" type="number" min="0" max="100" aria-label="Preenchimento da camada"></div>
     <div id="lylist" role="listbox" aria-label="Camadas"></div>
-    <div class="lybtns">
-      <button data-c="newLayer" title="Nova camada (Ctrl+Shift+N)" aria-label="Nova camada">＋</button>
-      <button data-c="dupLayer" title="Duplicar camada (Ctrl+J)" aria-label="Duplicar">⧉</button>
-      <button data-c="addMask" title="Adicionar máscara" aria-label="Adicionar máscara">◐</button>
-      <button data-c="styles" title="Estilos de camada" aria-label="Estilos" style="font-style:italic;font-size:13px">fx</button>
-      <button data-c="mergeDown" title="Mesclar abaixo (Ctrl+E)" aria-label="Mesclar abaixo">⤓</button>
-      <button data-c="layerUp" title="Subir camada (Ctrl+])" aria-label="Subir">↑</button>
-      <button data-c="delLayer" title="Excluir camada" aria-label="Excluir">✕</button>
+    <div class="lyfoot">
+      <button data-c="styles" title="Estilos de camada" aria-label="Estilos de camada" style="font-style:italic;font-weight:600">fx</button>
+      <button data-c="addMask" title="Adicionar máscara" aria-label="Adicionar máscara">${svg('M4 5h16v14H4zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z')}</button>
+      <button data-c="adjPane" title="Ajustes" aria-label="Ajustes">${svg('M12 4a8 8 0 1 0 0 16zM12 4a8 8 0 0 1 0 16')}</button>
+      <button data-c="mergeDown" title="Mesclar abaixo (Ctrl+E)" aria-label="Mesclar abaixo">${svg('M12 4v12M7 11l5 5 5-5M5 20h14')}</button>
+      <button data-c="dupLayer" title="Duplicar camada (Ctrl+J)" aria-label="Duplicar camada">${svg('M8 8h11v11H8zM5 16V5h11')}</button>
+      <button data-c="newLayer" title="Nova camada (Ctrl+Shift+N)" aria-label="Nova camada">${svg('M5 5h14v14H5zM12 9v6M9 12h6')}</button>
+      <button data-c="delLayer" title="Excluir camada" aria-label="Excluir camada">${svg('M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13')}</button>
     </div>`;
+  $('#lkind').addEventListener('change', e => { lyFilter = e.target.value; drawLayers(); });
+  $('#lfill').addEventListener('change', e => { const L = D.active(); if (L) { L.fill = P.clamp(+e.target.value, 0, 100) / 100; D.commit('Preenchimento', []); A.refresh(); } });
+  $('#lk-alpha').addEventListener('click', () => cmd('lockAlpha'));
+  $('#lk-all').addEventListener('click', () => { const L = D.active(); if (!L) return; L.locked = !L.locked; D.commit(L.locked ? 'Travar camada' : 'Destravar camada', []); panels(); });
   $('#lblend').addEventListener('change', e => { const L = D.active(); if (L) { L.blend = e.target.value; D.commit('Modo de mesclagem', []); A.refresh(); } });
   $('#lop').addEventListener('change', e => { const L = D.active(); if (L) { L.opacity = P.clamp(+e.target.value, 0, 100) / 100; D.commit('Opacidade', []); A.refresh(); } });
 }
 function drawLayers() {
   const box = $('#lylist'), L0 = D.active();
   box.textContent = '';
+  const show = L => ({ all: true, pixel: !L.text, text: !!L.text, mask: !!L.mask, fx: Object.values(L.fx).some(f => f?.on), vis: L.visible }[lyFilter]);
   for (let i = doc.layers.length - 1; i >= 0; i--) {
+    if (!show(doc.layers[i])) continue;
     const L = doc.layers[i], row = document.createElement('div');
     row.className = 'ly' + (i === doc.active ? ' on' : '') + (L.visible ? '' : ' hid') + (L.mask ? ' hasmask' : '');
     row.draggable = true; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', i === doc.active);
@@ -363,10 +413,10 @@ function drawLayers() {
     const fx = document.createElement('span');
     fx.className = 'fx'; fx.textContent = Object.values(L.fx).some(f => f?.on) ? 'fx' : '';
     fx.ondblclick = () => cmd('styles');
-    const lk = document.createElement('button');
-    lk.className = 'lk'; lk.textContent = '▦'; lk.setAttribute('aria-pressed', !!L.lockAlpha);
-    lk.title = 'Travar pixels transparentes (/)'; lk.setAttribute('aria-label', 'Travar transparência de ' + L.name);
-    lk.onclick = e => { e.stopPropagation(); L.lockAlpha = !L.lockAlpha; D.commit(L.lockAlpha ? 'Travar transparência' : 'Destravar transparência', []); panels(); };
+    const lk = document.createElement('span');
+    lk.className = 'lkd'; lk.innerHTML = L.locked ? svg('M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z') : L.lockAlpha ? svg('M4 4h7v7H4zM13 13h7v7h-7z') : '';
+    lk.style.cssText = 'width:16px;height:16px;display:grid';
+    lk.querySelector('svg')?.setAttribute('style', 'width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8');
     row.append(eye, th, mk_, nm, fx, lk);
     row.onclick = () => { if (doc.active !== i) { A.commitText(); doc.active = i; if (!doc.layers[i].mask) doc.editMask = false; } panels(); };
     row.ondragstart = e => { dragFrom = i; row.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; };
@@ -376,7 +426,10 @@ function drawLayers() {
     row.ondrop = e => { e.preventDefault(); row.classList.remove('dropb'); moveLayer(dragFrom, i); };
     box.append(row);
   }
-  if (L0) { $('#lblend').value = L0.blend; $('#lop').value = Math.round(L0.opacity * 100); }
+  if (L0) {
+    $('#lblend').value = L0.blend; $('#lop').value = Math.round(L0.opacity * 100); $('#lfill').value = Math.round((L0.fill ?? 1) * 100);
+    $('#lk-alpha').setAttribute('aria-pressed', !!L0.lockAlpha); $('#lk-all').setAttribute('aria-pressed', !!L0.locked);
+  }
 }
 function thumb(src, bg) {
   const c = mk(88, 66), x = c.getContext('2d'), k = Math.min(88 / src.width, 66 / src.height);
@@ -412,8 +465,10 @@ function drawHistory() {
 // ---------- status ----------
 
 function status(p) {
-  $('#st-zoom').textContent = Math.round(S.zoom * 1000) / 10 + '%';
-  $('#st-size').textContent = `${doc.w} × ${doc.h} px`;
+  if (tabs.length) drawTabs();
+  if (document.activeElement !== $('#st-zoomin')) $('#st-zoomin').value = Math.round(S.zoom * 1000) / 10 + '%';
+  const mb = n => (n / 1048576).toFixed(1).replace('.', ',') + 'M';
+  $('#st-size').textContent = `${doc.w} × ${doc.h} px   Doc: ${mb(doc.w * doc.h * 4)}/${mb(doc.w * doc.h * 4 * doc.layers.length)}`;
   if (p === undefined) return;
   if (!p) { $('#st-pos').textContent = ''; $('#st-rgb').textContent = ''; return; }
   const x = Math.floor(p.x), y = Math.floor(p.y);
@@ -476,6 +531,7 @@ export function confirmBox(title, text) { return new Promise(res => dialog({ tit
 export function pixelDialog(title, fields, fn, name = title) {
   const L = D.active();
   if (!L) return;
+  if (L.locked) return A.toast('A camada está travada');
   if (L.text) { L.text = null; A.toast('Camada de texto convertida em pixels'); }
   const r = D.region(), base = L.x.getImageData(r.x, r.y, r.w, r.h), mask = D.maskIn(r);
   const run = (v, on) => {
@@ -916,6 +972,7 @@ function fillDialog() {
 function fillWith(color, op = 1, mode = 'source-over') {
   const L = needLayer();
   if (!L) return;
+  if (L.locked) return A.toast('A camada está travada');
   if (L.text) L.text = null;
   const target = doc.editMask && L.mask ? L.mask : L.c, c = mk(doc.w, doc.h), x = c.getContext('2d');
   x.fillStyle = color; x.fillRect(0, 0, doc.w, doc.h);
@@ -927,6 +984,7 @@ function fillWith(color, op = 1, mode = 'source-over') {
 function clearSelection() {
   const L = needLayer();
   if (!L) return;
+  if (L.locked) return A.toast('A camada está travada');
   if (doc.editMask && L.mask) return fillWith('#000', 1, 'destination-out');
   if (L.text) L.text = null;
   if (!doc.sel) { L.x.clearRect(0, 0, doc.w, doc.h); }
@@ -1028,6 +1086,12 @@ export const CMD = {
   sendToMotion: () => MOV.sendDialog({ dialog }),
   openVideo: () => { MOV.setWorkspace('mo'); document.querySelector('#mo-file').click(); },
   ai: () => { $('#p-ai').closest('.dock').show('p-ai'); $('#ai-q')?.focus(); },
+  ...Object.fromEntries(['p-color', 'p-swatch', 'p-adj', 'p-nav', 'p-histo', 'p-history', 'p-layers', 'p-ai'].map(id => ['win_' + id, () => showPane(id)])),
+  toggleSide: () => document.body.classList.toggle('noside'),
+  resetWs: () => { document.body.classList.remove('noside'); document.querySelectorAll('.dock').forEach(d => { d.classList.remove('min'); d.show(d.querySelector('[data-pane]').dataset.pane); }); },
+  adjPane: () => showPane('p-adj'),
+  toolText: () => A.setTool('text'),
+  textBig: () => textSize(1.1), textSmall: () => textSize(1 / 1.1),
   rulers: () => { S.rulers = !S.rulers; document.body.classList.toggle('norulers', !S.rulers); A.drawRulers(); },
   snap: () => { S.snap = !S.snap; A.toast(S.snap ? 'Encaixar ligado' : 'Encaixar desligado'); },
   newGuide: () => dialog({ title: 'Nova guia', fields: [{ k: 'axis', label: 'Orientação', type: 'select', val: 'x', options: [['x', 'Vertical'], ['y', 'Horizontal']] }, { k: 'v', label: 'Posição (px)', type: 'number', min: 0, max: 12000, val: Math.round(doc.w / 2) }], onOk: v => A.addGuide(v.axis, v.v) }),
@@ -1051,6 +1115,8 @@ const MENUS = [
   ['Selecionar', [['selAll', 'Tudo', 'Ctrl+A'], ['deselect', 'Desmarcar', 'Ctrl+D'], ['reselect', 'Reselecionar', 'Ctrl+Shift+D'], ['inverse', 'Inverter', 'Ctrl+Shift+I'], '-', ['feather', 'Suavizar…', 'Shift+F6'], ['expand', 'Expandir…'], ['contract', 'Contrair…'], '-', ['selAlpha', 'Carregar transparência da camada']]],
   ['Filtro', [['flt_gauss', 'Desfoque gaussiano…'], ['flt_unsharp', 'Máscara de nitidez…'], ['flt_sharpen', 'Tornar nítido'], '-', ['flt_noise', 'Adicionar ruído…'], ['flt_pixelate', 'Mosaico…'], ['flt_emboss', 'Relevo'], ['flt_edges', 'Detectar bordas'], ['flt_vignette', 'Vinheta…'], '-', ['flt_motion', 'Desfoque de movimento…'], ['flt_median', 'Reduzir ruído (mediana)…'], ['flt_chroma', 'Aberração cromática…'], ['flt_clouds', 'Renderizar nuvens…']]],
   ['Exibir', [['zoomIn', 'Aumentar zoom', 'Ctrl+='], ['zoomOut', 'Reduzir zoom', 'Ctrl+-'], ['fit', 'Ajustar à tela', 'Ctrl+0'], ['actual', 'Pixels reais (100%)', 'Ctrl+1'], '-', ['rulers', 'Réguas', 'Ctrl+R'], ['snap', 'Encaixar em guias e bordas'], ['newGuide', 'Nova guia…'], ['clearGuides', 'Limpar guias'], ['grid', 'Grade de pixels'], '-', ['theme', 'Alternar tema claro / escuro']]],
+  ['Tipo', [['toolText', 'Ferramenta Texto', 'T'], ['rasterize', 'Rasterizar camada de texto'], '-', ['textBig', 'Aumentar fonte', 'Ctrl+Shift+.'], ['textSmall', 'Diminuir fonte', 'Ctrl+Shift+,']]],
+  ['Janela', [['win_p-color', 'Cor'], ['win_p-swatch', 'Amostras'], ['win_p-adj', 'Ajustes'], ['win_p-nav', 'Navegador'], ['win_p-histo', 'Histograma'], ['win_p-history', 'Histórico'], ['win_p-layers', 'Camadas', 'F7'], ['win_p-ai', 'Assistente de IA'], '-', ['toggleSide', 'Mostrar / ocultar painéis'], ['resetWs', 'Redefinir área de trabalho']]],
   ['IA', [['ai', 'Abrir assistente', 'Ctrl+Shift+A']]],
 ];
 let me = { role: 'user' };
@@ -1085,7 +1151,7 @@ const KEYS = {
   'ctrl+a': 'selAll', 'ctrl+d': 'deselect', 'ctrl+shift+d': 'reselect', 'ctrl+shift+i': 'inverse', 'shift+f6': 'feather', 'shift+f5': 'fill',
   'ctrl+l': 'adj_levels', 'ctrl+m': 'adj_curves', 'ctrl+u': 'adj_hueSat', 'ctrl+b': 'adj_balance', 'ctrl+i': 'adj_invert', 'ctrl+shift+u': 'adj_bw',
   'ctrl+alt+i': 'imageSize', 'ctrl+alt+c': 'canvasSize',
-  'ctrl+0': 'fit', 'ctrl+1': 'actual', 'ctrl+=': 'zoomIn', 'ctrl++': 'zoomIn', 'ctrl+-': 'zoomOut', 'ctrl+shift+a': 'ai', 'ctrl+shift+m': 'sendToMotion', 'ctrl+r': 'rulers', '/': 'lockAlpha', 'shift+/': 'lockAlpha',
+  'ctrl+0': 'fit', 'ctrl+1': 'actual', 'ctrl+=': 'zoomIn', 'ctrl++': 'zoomIn', 'ctrl+-': 'zoomOut', 'ctrl+shift+a': 'ai', 'ctrl+shift+m': 'sendToMotion', 'ctrl+r': 'rulers', f7: 'win_p-layers', 'ctrl+shift+.': 'textBig', 'ctrl+shift+,': 'textSmall', 'ctrl+shift+>': 'textBig', 'ctrl+shift+<': 'textSmall', '/': 'lockAlpha', 'shift+/': 'lockAlpha',
   'delete': 'clear', 'backspace': 'clear', 'alt+delete': 'fillFg', 'alt+backspace': 'fillFg', 'ctrl+delete': 'fillBg', 'ctrl+backspace': 'fillBg',
   d: 'resetColors', x: 'swap',
 };
@@ -1130,7 +1196,27 @@ function bindKeys() {
 export function initUI(user) {
   me = user || me;
   try { const th = localStorage.getItem('lunar-theme'); if (th) document.documentElement.dataset.theme = th; } catch { /* storage off */ }
-  buildMenus(); buildTools(); buildColor(); drawSwatches(); buildHisto(); buildNav(); buildLayers(); bindOptions(); bindKeys(); bindDocks(); bindTabs();
+  buildMenus(); buildTools(); buildColor(); drawSwatches(); buildHisto(); buildNav(); buildAdj(); buildLayers(); bindOptions(); bindKeys(); bindDocks(); bindTabs();
+  $('#strip').addEventListener('click', e => {
+    const b = e.target.closest('[data-strip]');
+    if (!b || b.dataset.c) return;
+    if (b.dataset.strip === 'side') { cmd('toggleSide'); b.textContent = document.body.classList.contains('noside') ? '«' : '»'; return; }
+    showPane(b.dataset.strip);
+  });
+  document.querySelectorAll('.dmenu').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    document.querySelector('.dmenu-pop')?.remove();
+    const dk = btn.closest('.dock'), r = btn.getBoundingClientRect(), pop = document.createElement('div');
+    const extra = dk.dataset.dock === 'b' ? [['newLayer', 'Nova camada…'], ['dupLayer', 'Duplicar camada'], ['delLayer', 'Excluir camada'], ['mergeDown', 'Mesclar abaixo'], ['mergeVisible', 'Mesclar visíveis'], ['flatten', 'Achatar imagem'], ['styles', 'Estilos de camada…']] : [];
+    pop.className = 'dmenu-pop';
+    pop.innerHTML = [...extra, ['_min', dk.classList.contains('min') ? 'Expandir grupo' : 'Recolher grupo'], ['toggleSide', 'Ocultar painéis']].map(([c, l]) => `<button data-${c === '_min' ? 'min' : 'c'}="${c}">${l}</button>`).join('');
+    pop.style.top = r.bottom + 2 + 'px'; pop.style.left = Math.max(8, r.right - 220) + 'px';
+    document.body.append(pop);
+    pop.addEventListener('click', ev => { if (ev.target.dataset.min) dk.classList.toggle('min'); pop.remove(); });
+    setTimeout(() => document.addEventListener('pointerdown', ev => { if (!pop.contains(ev.target)) pop.remove(); }, { once: true }));
+  }));
+  $('#st-zoomin').addEventListener('change', e => { const z = parseFloat(e.target.value.replace(',', '.')); if (z > 0) A.setZoom(z / 100); });
+  $('#st-zoomin').addEventListener('keydown', e => e.stopPropagation());
   $('#docname').innerHTML = me.username ? `<span>${esc(me.username)}</span>` : '';
   $('#p-history').addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) { A.cancelInteractions(); A.commitText(); D.goto(+b.dataset.h); A.refresh(); } });
   $('#file').addEventListener('change', e => { const f = e.target.files[0]; openFile(f, !!e.target.dataset.layer); e.target.value = ''; });
